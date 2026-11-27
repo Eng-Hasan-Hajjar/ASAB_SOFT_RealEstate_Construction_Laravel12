@@ -64,6 +64,9 @@ final class LocalAssistant {
    $lines=$units->map(fn($u)=>'• '.$u->property?->name.' / '.$u->code.' — '.$money($u->monthly_rent).' شهرياً')->implode("\n");
    return $this->result('الوحدات المتاحة حالياً: '.$all.".\n".($lines?:'لا توجد وحدات متاحة مسجلة.'),'available_units',1);
   }
+  // V8: authorized property-name and property-list lookup (local DB only).
+  $propertyLookup = app(AssistantPropertyLookup::class)->reply($q, $companyId, $actor, $c);
+  if ($propertyLookup !== null) return $propertyLookup;
   if(self::matches($q,['العقود المنتهيه','عقود انتهت','الايجارات المنتهيه','عقود خلصت'])){
    $items=Lease::where('company_id',$companyId)->where(fn($l)=>$l->where('status','ended')->orWhere(fn($l)=>$l->where('status','active')->whereDate('ends_on','<',today()->toDateString())));
    $count=(clone $items)->count();
