@@ -44,6 +44,7 @@
             ['inquiries.index','استفسارات الزوار','mail','inquiries.*'],
             ['module:properties',null,'building'],['module:units',null,'door'],['module:contacts',null,'people'],
             ['leases.index','عقود الإيجار','document','leases.*'],
+            ['meters.index','عدادات الكهرباء والماء','chart','meters.*'],
             ['reservations.index','الحجوزات والإشغال','calendar','reservations.*'],
         ],
         'المالية والتقارير'=>[

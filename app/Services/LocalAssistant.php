@@ -57,13 +57,16 @@ final class LocalAssistant {
   }
   $money=fn($amount)=>$c->money($amount);
   if(in_array($q,['مرحبا','اهلا','السلام عليكم','هاي','hello'],true))return $this->result('أهلاً بك في مساعد عصب سوفت المحلي. يمكنني إخبارك بالوحدات المتاحة، العقود القريبة من الانتهاء، طلبات الصيانة، المشاريع، المستحقات والفرص التجارية، أو الإجابة من قاعدة المعرفة المعتمدة.','greeting',1);
-  if(self::matches($q,['ماذا تستطيع','شو بتعمل','كيف اساعد','مساعده','مساعدة','اوامر','قدراتك']))return $this->result('اسألني مثلاً: كم وحدة متاحة؟ ما العقود التي تنتهي خلال 30 يوماً؟ كم طلب صيانة مفتوح؟ ما المشاريع قيد التنفيذ؟ ما قيمة الفواتير غير المسددة؟ أو: كيف أضيف عقاراً؟','help',1);
+  if(self::matches($q,['ماذا تستطيع','شو بتعمل','كيف اساعد','مساعده','مساعدة','اوامر','قدراتك']))return $this->result('اسألني مثلاً: كم وحدة متاحة؟ ما العقود التي تنتهي خلال 30 يوماً؟ كم طلب صيانة مفتوح؟ ما المشاريع قيد التنفيذ؟ ما قيمة الفواتير غير المسددة؟ كم استهلكت شقة 101 كهرباء هذا الشهر؟ هل توجد قراءات ناقصة لهذا الشهر؟ أو: كيف أضيف عقاراً؟','help',1);
   if(self::matches($q,['وحده متاحه','وحدات متاحه','الوحدات المتاحه','شقق متاحه','وحده شاغره','وحدات شاغره','وحدات فاضيه','available units','شاغر','الشقق الفاضيه','شقق فاضيه','وحدات فارغه'])) {
    $units=Unit::where('company_id',$companyId)->occupancy('available')->with('property')->orderBy('monthly_rent')->limit(8)->get();
    $all=Unit::where('company_id',$companyId)->occupancy('available')->count();
    $lines=$units->map(fn($u)=>'• '.$u->property?->name.' / '.$u->code.' — '.$money($u->monthly_rent).' شهرياً')->implode("\n");
    return $this->result('الوحدات المتاحة حالياً: '.$all.".\n".($lines?:'لا توجد وحدات متاحة مسجلة.'),'available_units',1);
   }
+  // V9: utility meter consumption Q&A (local DB only, read-only, scoped to authorized properties).
+  $utilities = app(AssistantUtilities::class)->reply($q, $companyId, $actor, $c, $role);
+  if ($utilities !== null) return $utilities;
   // V8: authorized property-name and property-list lookup (local DB only).
   $propertyLookup = app(AssistantPropertyLookup::class)->reply($q, $companyId, $actor, $c);
   if ($propertyLookup !== null) return $propertyLookup;

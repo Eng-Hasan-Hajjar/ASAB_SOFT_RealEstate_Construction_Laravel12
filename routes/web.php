@@ -1,7 +1,7 @@
 <?php
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AsabImportedHistoryController;
-use App\Http\Controllers\{AuthController,DashboardController,ModuleController,LeaseController,InvoiceController,AssistantController,PlatformController,StaffController,ProfileController,PublicPropertyController,MarketplaceController,FinanceController,ReportsController,ReservationController,ImportController,BillingController};
+use App\Http\Controllers\{AuthController,DashboardController,ModuleController,LeaseController,InvoiceController,AssistantController,PlatformController,StaffController,ProfileController,PublicPropertyController,MarketplaceController,FinanceController,ReportsController,ReservationController,ImportController,BillingController,UtilityMeterController};
 
 // Public website — only explicitly published properties and available listed units.
 Route::get('/',[PublicPropertyController::class,'home'])->name('public.home');
@@ -34,6 +34,13 @@ Route::middleware(['auth','active'])->group(function(){
   Route::get('/leases',[LeaseController::class,'index'])->name('leases.index');Route::get('/leases/create',[LeaseController::class,'create'])->name('leases.create');Route::post('/leases',[LeaseController::class,'store'])->name('leases.store');
   Route::get('/leases/{lease}',[LeaseController::class,'show'])->name('leases.show');Route::patch('/leases/{lease}/close',[LeaseController::class,'close'])->name('leases.close');
   Route::patch('/leases/{lease}/activate',[LeaseController::class,'activate'])->whereNumber('lease')->name('leases.activate');
+  Route::get('/meters',[UtilityMeterController::class,'index'])->name('meters.index');
+  Route::get('/meters/create',[UtilityMeterController::class,'create'])->name('meters.create');
+  Route::post('/meters',[UtilityMeterController::class,'store'])->name('meters.store');
+  Route::get('/meters/units/{unit}',[UtilityMeterController::class,'unit'])->whereNumber('unit')->name('meters.unit');
+  Route::get('/meters/{meter}',[UtilityMeterController::class,'show'])->whereNumber('meter')->name('meters.show');
+  Route::patch('/meters/{meter}',[UtilityMeterController::class,'update'])->whereNumber('meter')->name('meters.update');
+  Route::post('/meters/{meter}/readings',[UtilityMeterController::class,'storeReading'])->whereNumber('meter')->name('meters.readings.store');
   Route::get('/finance',[FinanceController::class,'index'])->name('finance.index');
   Route::post('/finance/accounts',[FinanceController::class,'account'])->name('finance.accounts.store');
   Route::post('/finance/entries',[FinanceController::class,'entry'])->name('finance.entries.store');

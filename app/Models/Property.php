@@ -10,4 +10,5 @@ class Property extends Model {
  public function inquiries(){return $this->hasMany(PropertyInquiry::class);}
  public function company(){return $this->belongsTo(Company::class);}
  public function units() {return $this->hasMany(Unit::class);}
+ public function meters(){return $this->hasMany(Meter::class);}
 }

@@ -13,6 +13,7 @@ class Unit extends Model
     public function inquiries() { return $this->hasMany(PropertyInquiry::class); }
     public function property() { return $this->belongsTo(Property::class); }
     public function leases() { return $this->hasMany(Lease::class); }
+    public function meters() { return $this->hasMany(Meter::class); }
     public function rentalHistory() { return $this->hasMany(AsabRentalHistory::class); }
     public function currentLeases() { return $this->hasMany(Lease::class)->current(); }
     public function approvedLeases() { return $this->hasMany(Lease::class)->where('status','active'); }
