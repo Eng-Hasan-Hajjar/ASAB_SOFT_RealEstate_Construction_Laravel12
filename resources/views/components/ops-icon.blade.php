@@ -25,6 +25,11 @@
 @case('logout')<path d="M10 4H4v16h6m5-13 5 5-5 5m5-5H8"/>@break
 @case('arrow')<path d="M19 12H5m6-6-6 6 6 6"/>@break
 @case('check')<path d="m4 12 5 5L20 6"/>@break
+@case('trash')<path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13M10 11v6m4-6v6"/>@break
+@case('printer')<path d="M7 8V3h10v5M7 17H4a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-3m-10-3h10v7H7z"/>@break
+@case('download')<path d="M4 16v4h16v-4M12 4v12m-5-5 5 5 5-5"/>@break
+@case('shield')<path d="M12 3 4 6v6c0 4.5 3.2 7.8 8 9 4.8-1.2 8-4.5 8-9V6zM9 12l2 2 4-4"/>@break
+@case('install')<path d="M12 3v12m-5-5 5 5 5-5M4 21h16"/>@break
 @default<path d="M3 21h18M5 21V4a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v17m0-12h4v12M8 7h4m-4 4h4m-4 4h4"/>
 @endswitch
 </svg>

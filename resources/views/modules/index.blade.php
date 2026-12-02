@@ -140,7 +140,13 @@
           @if(\App\Support\ModuleRegistry::canWrite(\App\Support\Workspace::role(),$module))
             <a class="table-action" href="{{ route('modules.edit',[$module,$item->id]) }}">تعديل</a>
             @if(in_array(\App\Support\Workspace::role(),['company_admin','manager'],true))
-              <form method="POST" action="{{ route('modules.destroy',[$module,$item->id]) }}" class="inline-form js-confirm" data-confirm="تأكيد حذف السجل؟ لا يمكن حذف السجلات المرتبطة بعقود أو حركات مالية.">
+              @php($recordName=(string)($item->name ?? $item->code ?? ('#'.$item->id)))
+              @php($isBinRecord=in_array($module,['properties','units','contacts'],true))
+              <form method="POST" action="{{ route('modules.destroy',[$module,$item->id]) }}" class="inline-form js-confirm"
+                data-danger="1" data-name="{{ $recordName }}"
+                data-title="نقل إلى سلة المحذوفات"
+                data-confirm="{{ $isBinRecord ? 'سيُنقل السجل «'.$recordName.'» إلى سلة المحذوفات ويمكن استرجاعه لاحقاً. السجلات المرتبطة بعقود سارية أو فواتير أو مدفوعات لا يمكن حذفها أصلاً.' : 'تأكيد حذف السجل «'.$recordName.'»؟ لا يمكن حذف السجلات المرتبطة بعقود أو حركات مالية.' }}"
+                data-ok="{{ $isBinRecord ? 'نقل إلى السلة' : 'حذف' }}">
                 @csrf
                 @method('DELETE')
                 <button type="submit" class="table-action danger-text">حذف</button>

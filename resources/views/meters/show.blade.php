@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title','عداد '.$meter->meter_number)
 @section('content')
-<div class="page-heading"><div><span class="eyebrow">UTILITY METER</span><h1>عداد {{ $meter->utility_type_label }} — {{ $meter->meter_number }}</h1><p>{{ $meter->property?->name }} / الوحدة {{ $meter->unit?->code }} · الحالة: {{ $meter->status_label }}@if($financeVisible && $meter->tariff_per_unit !== null) · التعرفة: {{ $meter->tariff_per_unit }} لكل {{ $meter->unit_label }}@endif</p></div><a class="btn btn-outline" href="{{ route('meters.index') }}">← كل العدادات</a></div>
+<div class="page-heading"><div><span class="eyebrow">UTILITY METER</span><h1>عداد {{ $meter->utility_type_label }} — {{ $meter->meter_number }}</h1><p>{{ $meter->property?->name }} / الوحدة {{ $meter->unit?->code }} · الحالة: {{ $meter->status_label }}@if($financeVisible && $meter->tariff_per_unit !== null) · التعرفة: {{ $meter->tariff_per_unit }} لكل {{ $meter->unit_label }}@endif</p></div><div class="doc-actions">{{-- V10-F03 --}}<a class="btn btn-outline" target="_blank" href="{{ route('documents.meter',$meter) }}"><x-ops-icon name="printer" /> تقرير العداد</a><a class="btn btn-outline" target="_blank" href="{{ route('documents.meter',['meter'=>$meter,'pdf'=>1]) }}"><x-ops-icon name="download" /> PDF</a><a class="btn btn-outline" href="{{ route('meters.index') }}">← كل العدادات</a></div></div>
 
 <div class="panel"><div class="panel-head"><h3>استهلاك الشهر الحالي — {{ $monthLabel }}</h3><span class="tiny-label">تقدير آلي</span></div>
 <div class="form-grid">

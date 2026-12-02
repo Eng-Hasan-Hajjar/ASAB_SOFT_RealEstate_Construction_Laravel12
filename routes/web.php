@@ -18,6 +18,9 @@ Route::middleware(['auth','active'])->group(function(){
   Route::patch('/companies/{company}/toggle',[PlatformController::class,'toggle'])->name('companies.toggle');
   Route::post('/companies/{company}/enter',[PlatformController::class,'enter'])->name('enter');
   Route::post('/leave',[PlatformController::class,'leave'])->name('leave');
+  // V10-F07 — backups are a platform-owner responsibility only.
+  Route::post('/backups',[PlatformController::class,'runBackup'])->name('backups.run');
+  Route::get('/backups/{name}/download',[PlatformController::class,'downloadBackup'])->name('backups.download');
  });
  Route::middleware('role:company_admin,manager,agent,accountant,viewer')->group(function(){
   Route::get('/property-explorer',[\App\Http\Controllers\PropertyExplorerController::class,'index'])->name('explorer.index');
@@ -59,6 +62,26 @@ Route::middleware(['auth','active'])->group(function(){
   });
   Route::get('/invoices',[InvoiceController::class,'index'])->name('invoices.index');Route::get('/invoices/create',[InvoiceController::class,'create'])->name('invoices.create');Route::post('/invoices',[InvoiceController::class,'store'])->name('invoices.store');
   Route::get('/invoices/{invoice}',[InvoiceController::class,'show'])->name('invoices.show');Route::post('/invoices/{invoice}/payments',[InvoiceController::class,'pay'])->name('invoices.pay');
+  // V10-F03 — printable documents & reports (read-only projections; idempotent re-print).
+  Route::prefix('documents')->name('documents.')->group(function(){
+   Route::middleware('role:company_admin,manager,accountant')->group(function(){
+    Route::get('/receipts/{payment}',[\App\Http\Controllers\DocumentsController::class,'receipt'])->whereNumber('payment')->name('receipt');
+    Route::get('/vouchers/{entry}',[\App\Http\Controllers\DocumentsController::class,'voucher'])->whereNumber('entry')->name('voucher');
+    Route::get('/statements/{contact}',[\App\Http\Controllers\DocumentsController::class,'statement'])->whereNumber('contact')->name('statement');
+    Route::get('/leases/{lease}',[\App\Http\Controllers\DocumentsController::class,'lease'])->whereNumber('lease')->name('lease');
+    Route::get('/invoices/{invoice}',[\App\Http\Controllers\DocumentsController::class,'invoice'])->whereNumber('invoice')->name('invoice');
+   });
+   Route::get('/properties/{property}',[\App\Http\Controllers\DocumentsController::class,'property'])->whereNumber('property')->name('property');
+   Route::get('/units/{unit}',[\App\Http\Controllers\DocumentsController::class,'unit'])->whereNumber('unit')->name('unit');
+   Route::get('/meters/{meter}',[\App\Http\Controllers\DocumentsController::class,'meter'])->whereNumber('meter')->name('meter');
+  });
+  // V10-F04/F06 — recycle bin & audit trail browser (management only, enforced server-side).
+  Route::middleware('role:company_admin,manager')->group(function(){
+   Route::get('/activity-log',[\App\Http\Controllers\ActivityLogController::class,'index'])->name('activity-log.index');
+   Route::get('/trash',[\App\Http\Controllers\RecycleBinController::class,'index'])->name('trash.index');
+   Route::post('/trash/{type}/{id}/restore',[\App\Http\Controllers\RecycleBinController::class,'restore'])->whereNumber('id')->name('trash.restore');
+   Route::delete('/trash/{type}/{id}',[\App\Http\Controllers\RecycleBinController::class,'purge'])->whereNumber('id')->name('trash.purge');
+  });
   Route::middleware('role:company_admin,manager')->group(function(){Route::get('/staff',[StaffController::class,'index'])->name('staff.index');Route::post('/staff',[StaffController::class,'store'])->name('staff.store');Route::patch('/staff/{user}/toggle',[StaffController::class,'toggle'])->name('staff.toggle');
    Route::get('/staff/{user}/permissions',[StaffController::class,'permissions'])->whereNumber('user')->name('staff.permissions');
    Route::put('/staff/{user}/permissions',[StaffController::class,'updatePermissions'])->whereNumber('user')->name('staff.permissions.update');

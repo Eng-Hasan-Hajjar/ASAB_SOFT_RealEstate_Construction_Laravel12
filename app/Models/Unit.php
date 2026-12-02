@@ -3,9 +3,12 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Unit extends Model
 {
+    use SoftDeletes; // V10-F04: units are restorable from the recycle bin.
+
     protected $guarded = ['id'];
 
     protected function casts(): array { return ['is_listed'=>'boolean','furnished'=>'boolean']; }
@@ -13,7 +16,9 @@ class Unit extends Model
     public function inquiries() { return $this->hasMany(PropertyInquiry::class); }
     public function property() { return $this->belongsTo(Property::class); }
     public function leases() { return $this->hasMany(Lease::class); }
+    public function invoices() { return $this->hasManyThrough(Invoice::class, Lease::class, 'unit_id', 'lease_id'); }
     public function meters() { return $this->hasMany(Meter::class); }
+    public function deletedBy() { return $this->belongsTo(User::class,'deleted_by'); }
     public function rentalHistory() { return $this->hasMany(AsabRentalHistory::class); }
     public function currentLeases() { return $this->hasMany(Lease::class)->current(); }
     public function approvedLeases() { return $this->hasMany(Lease::class)->where('status','active'); }

@@ -11,7 +11,21 @@ class PlatformController extends Controller {
  public function index(){
   $companies=Company::query()->withCount('users')->orderByDesc('id')->paginate(15);
   $totals=['companies'=>Company::count(),'active'=>Company::where('is_active',true)->count(),'users'=>User::count()];
-  return view('platform.index',compact('companies','totals'));
+  $backups=app(\App\Services\BackupManager::class)->list();
+  return view('platform.index',compact('companies','totals','backups'));
+ }
+ // V10-F07: manual full backup (platform owner only — route is super_admin-protected).
+ public function runBackup(){
+  $info=app(\App\Services\BackupManager::class)->runFull(auth()->id());
+  Audit::record('backup','backups',0,'تشغيل نسخ احتياطي يدوي: '.$info['status'],null);
+  return back()->with($info['status']==='success'?'success':'error',$info['status']==='success'?'تم إنشاء النسخة الاحتياطية بنجاح.':'فشل إنشاء النسخة — راجع سجل الخادم.');
+ }
+ public function downloadBackup(string $name){
+  abort_unless(preg_match('/^[A-Za-z0-9\-_]+$/',$name),404);
+  $path=app(\App\Services\BackupManager::class)->filePath($name);
+  abort_unless($path,404);
+  Audit::record('backup_download','backups',0,'تنزيل نسخة احتياطية: '.$name,null);
+  return response()->download($path,basename($path),['Cache-Control'=>'no-store']);
  }
  public function store(Request $request){
   $data=$request->validate([

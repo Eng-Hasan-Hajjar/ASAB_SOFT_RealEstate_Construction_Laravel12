@@ -1,3 +1,18 @@
+{{-- V10-F03: printable documents for this record (read-only; idempotent re-print). --}}
+@if(in_array($module,['properties','units','contacts'],true))
+<div class="doc-actions" style="margin-bottom:14px">
+ @if($module==='properties')
+ <a class="btn btn-outline" target="_blank" href="{{ route('documents.property',$item) }}"><x-ops-icon name="printer" /> تقرير العقار</a>
+ <a class="btn btn-outline" target="_blank" href="{{ route('documents.property',['property'=>$item,'pdf'=>1]) }}"><x-ops-icon name="download" /> PDF</a>
+ @elseif($module==='units')
+ <a class="btn btn-outline" target="_blank" href="{{ route('documents.unit',$item) }}"><x-ops-icon name="printer" /> تقرير الوحدة</a>
+ <a class="btn btn-outline" target="_blank" href="{{ route('documents.unit',['unit'=>$item,'pdf'=>1]) }}"><x-ops-icon name="download" /> PDF</a>
+ @elseif($module==='contacts' && in_array(\App\Support\Workspace::role(),['company_admin','manager','accountant'],true))
+ <a class="btn btn-outline" target="_blank" href="{{ route('documents.statement',$item) }}"><x-ops-icon name="printer" /> كشف حساب</a>
+ <a class="btn btn-outline" target="_blank" href="{{ route('documents.statement',['contact'=>$item,'pdf'=>1]) }}"><x-ops-icon name="download" /> PDF</a>
+ @endif
+</div>
+@endif
 <dl class="record-details-grid">
   @foreach($values as $row)
   <div class="record-detail"><dt>{{ $row['label'] }}</dt><dd>{{ $row['value'] }}</dd></div>

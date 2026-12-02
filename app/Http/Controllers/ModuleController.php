@@ -1,6 +1,6 @@
 <?php
 namespace App\Http\Controllers;
-use App\Support\{ModuleRegistry,AssetFilters,PropertyAccess};
+use App\Support\{ModuleRegistry,AssetFilters,PropertyAccess,DeleteGuard};
 use App\Services\WorkspaceGallery;
 use App\Models\{Contact,Property,Unit};
 use App\Services\Audit;
@@ -312,14 +312,19 @@ class ModuleController extends CompanyBaseController {
   if($module==='properties' && PropertyAccess::restricted(auth()->user()))abort(403,'لا تملك صلاحية إضافة عقارات جديدة. تواصل مع مدير الشركة.');
   $def=$this->definition($module);$data=$this->validateData($request,$def,$module,null);
   $item=$this->saveRecord($request,$def,$module,$data,null);
-  Audit::record('created',$module,$item->id,'إضافة '.$def['singular']);
+  // V10-F06: creation is audited with the stored field values (secrets filtered by Audit).
+  $snapshot=$item->getAttributes();unset($snapshot['deleted_at'],$snapshot['deleted_by']);
+  Audit::record('created',$module,$item->id,'إضافة '.$def['singular'],null,null,$snapshot);
   return redirect()->route('modules.index',$module)->with('success','تمت الإضافة بنجاح.');
  }
  public function update(Request $request,string $module,int $id){
   $this->writable($module);$def=$this->definition($module);
-  $this->query($def)->findOrFail($id);
+  // V10-F06: capture the previous state so the audit trail records a field-level diff.
+  $before=$this->query($def)->findOrFail($id)->getAttributes();
   $item=$this->saveRecord($request,$def,$module,$this->validateData($request,$def,$module,$id),$id);
-  Audit::record('updated',$module,$item->id,'تعديل '.$def['singular']);
+  [$old,$new]=Audit::diff($before,$item->getAttributes());
+  unset($old['updated_at'],$new['updated_at']);
+  Audit::record('updated',$module,$item->id,'تعديل '.$def['singular'],null,$old?:null,$new?:null);
   return redirect()->route('modules.index',$module)->with('success','تم حفظ التعديلات.');
  }
  private function saveRecord(Request $request,array $def,string $module,array $data,?int $id){
@@ -367,9 +372,22 @@ class ModuleController extends CompanyBaseController {
  public function destroy(string $module,int $id){
   abort_unless(in_array($this->role(),['company_admin','manager'],true),403);
   $def=$this->definition($module);$item=$this->query($def)->findOrFail($id);
+  // V10-F04: properties, units and contacts move to the recycle bin (soft delete) after
+  // passing the central deletion policy; every other module keeps its previous behavior.
+  if($item instanceof Property || $item instanceof Unit || $item instanceof Contact){
+   $reasons=DeleteGuard::reasons($item);
+   if($reasons){
+    $message='لا يمكن حذف '.$def['singular'].' حالياً: '.collect($reasons)->map(fn($r)=>$r['label'].' ('.$r['count'].')')->implode('، ').'.';
+    return back()->withErrors(['record'=>$message]);
+   }
+   $snapshot=$item->getAttributes();unset($snapshot['deleted_at'],$snapshot['deleted_by']);
+   $item->deleted_by=auth()->id();
+   $item->save();
+   $item->delete();
+   Audit::record('deleted',$module,$id,'نقل '.$def['singular'].' إلى سلة المحذوفات',null,$snapshot,null);
+   return back()->with('success','نُقل السجل إلى سلة المحذوفات ويمكن استرجاعه من هناك.');
+  }
   // Financial records are immutable and are never deleted through the generic module.
-  if($item instanceof Contact && DB::table('asab_rental_history')->where('company_id',$item->company_id)->where('contact_id',$id)->exists())
-   return back()->withErrors(['record'=>'لا يمكن حذف مستأجر مرتبط بسجل إيجار تاريخي.']);
   try {$item->delete();}
   catch(QueryException $e) {return back()->withErrors(['record'=>'السجل مرتبط بمعاملات أخرى؛ يرجى تعديل حالته بدلاً من حذفه.']);}
   Audit::record('deleted',$module,$id,'حذف '.$def['singular']);

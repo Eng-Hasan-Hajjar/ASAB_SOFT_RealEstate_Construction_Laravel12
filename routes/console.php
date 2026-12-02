@@ -32,3 +32,7 @@ Artisan::command('asab:reconcile-payments {companyId} {--apply}',function () {
     }
     $this->info('Reconciliation completed. Verify balances in Reports.');
 })->purpose('Preview or reconcile older invoice payments to the finance ledger. Apply only after review.');
+
+// V10-F07 — scheduled daily full backup at 03:00 (per-company exports are run on demand).
+// The scheduler itself must be invoked by the server cron: * * * * * php artisan schedule:run
+\Illuminate\Support\Facades\Schedule::command('asab:backup')->dailyAt('03:00')->withoutOverlapping()->onOneServer();

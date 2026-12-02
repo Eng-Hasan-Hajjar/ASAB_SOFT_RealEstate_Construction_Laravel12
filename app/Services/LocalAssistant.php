@@ -57,12 +57,45 @@ final class LocalAssistant {
   }
   $money=fn($amount)=>$c->money($amount);
   if(in_array($q,['مرحبا','اهلا','السلام عليكم','هاي','hello'],true))return $this->result('أهلاً بك في مساعد عصب سوفت المحلي. يمكنني إخبارك بالوحدات المتاحة، العقود القريبة من الانتهاء، طلبات الصيانة، المشاريع، المستحقات والفرص التجارية، أو الإجابة من قاعدة المعرفة المعتمدة.','greeting',1);
-  if(self::matches($q,['ماذا تستطيع','شو بتعمل','كيف اساعد','مساعده','مساعدة','اوامر','قدراتك']))return $this->result('اسألني مثلاً: كم وحدة متاحة؟ ما العقود التي تنتهي خلال 30 يوماً؟ كم طلب صيانة مفتوح؟ ما المشاريع قيد التنفيذ؟ ما قيمة الفواتير غير المسددة؟ كم استهلكت شقة 101 كهرباء هذا الشهر؟ هل توجد قراءات ناقصة لهذا الشهر؟ أو: كيف أضيف عقاراً؟','help',1);
+  if(self::matches($q,['ماذا تستطيع','شو بتعمل','كيف اساعد','مساعده','مساعدة','اوامر','قدراتك']))return $this->result('اسألني مثلاً: كم وحدة متاحة؟ ما هي الشقق المؤجرة؟ ما الوحدات غير النشطة؟ ما العقارات النشطة؟ ما تفاصيل الوحدة 101؟ ما العقود التي تنتهي خلال 30 يوماً؟ كم طلب صيانة مفتوح؟ ما قيمة الفواتير غير المسددة؟ كم استهلكت شقة 101 كهرباء هذا الشهر؟ أو: كيف أضيف عقاراً؟','help',1);
   if(self::matches($q,['وحده متاحه','وحدات متاحه','الوحدات المتاحه','شقق متاحه','وحده شاغره','وحدات شاغره','وحدات فاضيه','available units','شاغر','الشقق الفاضيه','شقق فاضيه','وحدات فارغه'])) {
    $units=Unit::where('company_id',$companyId)->occupancy('available')->with('property')->orderBy('monthly_rent')->limit(8)->get();
    $all=Unit::where('company_id',$companyId)->occupancy('available')->count();
    $lines=$units->map(fn($u)=>'• '.$u->property?->name.' / '.$u->code.' — '.$money($u->monthly_rent).' شهرياً')->implode("\n");
    return $this->result('الوحدات المتاحة حالياً: '.$all.".\n".($lines?:'لا توجد وحدات متاحة مسجلة.'),'available_units',1);
+  }
+  // V10-F08: occupied units (never confused with available — occupancy is lease-derived).
+  if(self::matches($q,['الوحدات المؤجره','وحدات مؤجره','الشقق المؤجره','شقق مؤجره','وحده مؤجره','المشغوله','الوحدات المشغوله','المستاجره'])) {
+   $units=Unit::where('company_id',$companyId)->occupancy('occupied')->with(['property','currentLeases.contact'])->orderBy('property_id')->limit(8)->get();
+   $all=Unit::where('company_id',$companyId)->occupancy('occupied')->count();
+   $lines=$units->map(fn($u)=>'• '.$u->property?->name.' / '.$u->code.' — '.($u->currentLeases->first()?->contact?->name??'مستأجر غير محدد'))->implode("\n");
+   return $this->result('الوحدات المؤجرة حالياً: '.$all.".\n".($lines?:'لا توجد وحدات مؤجرة مسجلة.'),'occupied_units',1);
+  }
+  // V10-F08: inactive units — the pilot customer's main pain point; answered with real counts.
+  if(self::matches($q,['الوحدات غير النشطه','وحدات غير نشطه','الوحدات المعطله','شقق غير نشطه','الوحدات المجمدة','الوحدات الموقوفه'])) {
+   $units=Unit::where('company_id',$companyId)->occupancy('inactive')->with('property')->orderBy('property_id')->limit(8)->get();
+   $all=Unit::where('company_id',$companyId)->occupancy('inactive')->count();
+   $lines=$units->map(fn($u)=>'• '.$u->property?->name.' / '.$u->code)->implode("\n");
+   $hint=$all>0?"\n".'إن كانت بعض هذه الوحدات مؤجرة فعلياً، نفّذ أمر المراجعة: realestate:audit-status لتصحيح الحالات من بيانات الاستيراد.':'';
+   return $this->result('الوحدات غير النشطة حالياً: '.$all.".\n".($lines?:'لا توجد وحدات غير نشطة.').$hint,'inactive_units',1);
+  }
+  // V10-F08: active properties.
+  if(self::matches($q,['العقارات النشطه','عقارات نشطه','العقارات الفعاله','العقارات العامله'])) {
+   $props=Property::where('company_id',$companyId)->where('status','active')->orderBy('name')->limit(10)->get();
+   $all=Property::where('company_id',$companyId)->where('status','active')->count();
+   $lines=$props->map(fn($p)=>'• '.$p->name.' — '.$p->city)->implode("\n");
+   return $this->result('العقارات النشطة: '.$all.".\n".($lines?:'لا توجد عقارات نشطة مسجلة.'),'active_properties',1);
+  }
+  // V10-F08: unit details by code — «ما هي تفاصيل الوحدة 101؟»
+  if(preg_match('/(?:تفاصيل|بيانات|معلومات|حاله)\s+(?:الوحده|الشقه|المحل)\s*([ء-غ0-9A-Za-z\-]+)/u',$q,$m) || preg_match('/(?:الوحده|الشقه)\s+([0-9]+[A-Za-z]?)\s*$/u',$q,$m)) {
+   $code=trim($m[1]);
+   $unit=Unit::where('company_id',$companyId)->where('code',$code)->withOccupancy()->with(['property','currentLeases.contact'])->first();
+   if(!$unit)return $this->result('لم أجد وحدة برمز «'.$code.'» ضمن سجلاتك. تحقق من الرمز كما هو مسجل في قسم الوحدات.','unit_not_found',0.9);
+   $lease=$unit->currentLeases->first();
+   $answer='الوحدة '.$unit->code.' — '.$unit->property?->name.' — الحالة: '.(Unit::statusLabels()[$unit->occupancy_status]??$unit->occupancy_status).'.';
+   $answer.="\n".'الإيجار: '.$money($unit->monthly_rent).' '.$unit->rent_period_label.'؛ النوع: '.$unit->type.'؛ الطابق: '.Unit::floorLabel($unit->floor).'.';
+   if($lease)$answer.="\n".'المستأجر الحالي: '.($lease->contact?->name??'—').' — عقد '.$lease->contract_number.' ينتهي في '.$lease->ends_on.'.';
+   return $this->result($answer,'unit_details',1);
   }
   // V9: utility meter consumption Q&A (local DB only, read-only, scoped to authorized properties).
   $utilities = app(AssistantUtilities::class)->reply($q, $companyId, $actor, $c, $role);

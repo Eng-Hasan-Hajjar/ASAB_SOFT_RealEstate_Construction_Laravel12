@@ -1,0 +1,71 @@
+/* V10.0 — PWA install, documents toolbar, professional modals, review summary, recycle bin & audit UI. */
+
+/* V10-F01: install button in the topbar */
+.pwa-install-btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:10px;padding:9px 16px;background:linear-gradient(135deg,#1F6FEB,#0B4FA8);color:#fff;font-weight:700;font-size:13px;cursor:pointer;box-shadow:0 2px 10px rgba(31,111,235,.35);transition:transform .15s ease,box-shadow .15s ease}
+.pwa-install-btn:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(31,111,235,.45)}
+.pwa-install-btn .ops-icon{width:16px;height:16px}
+
+/* Document page actions (print / PDF / close) */
+.doc-actions,.heading-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.doc-actions .btn,.heading-actions .btn{display:inline-flex;align-items:center;gap:6px}
+
+/* V10-F04/F05: modal */
+.asab-modal-overlay{position:fixed;inset:0;background:rgba(6,20,34,.55);backdrop-filter:blur(2px);display:flex;align-items:center;justify-content:center;z-index:1200;padding:18px}
+.asab-modal{background:var(--surface,#fff);color:var(--text,#16283a);border-radius:16px;max-width:560px;width:100%;box-shadow:0 24px 60px rgba(3,12,24,.35);border:1px solid rgba(15,42,66,.08);animation:asabModalIn .18s ease}
+@keyframes asabModalIn{from{transform:translateY(10px) scale(.98);opacity:0}to{transform:none;opacity:1}}
+.asab-modal-head{display:flex;align-items:center;gap:10px;padding:18px 20px 0}
+.asab-modal-icon{display:inline-flex;width:34px;height:34px;border-radius:10px;align-items:center;justify-content:center;background:#e8f0fe;color:#0B4FA8;font-size:18px}
+.asab-modal-danger .asab-modal-icon{background:#fde8e8;color:#b42318}
+.asab-modal-head h3{margin:0;font-size:16px}
+.asab-modal-body{padding:14px 20px;line-height:1.9;font-size:14px}
+.asab-modal-body p{margin:0 0 10px}
+.asab-modal-record{background:rgba(15,42,66,.05);border-radius:8px;padding:8px 12px}
+.asab-modal-actions{display:flex;justify-content:flex-start;gap:10px;padding:0 20px 18px}
+.asab-modal-actions .btn{border-radius:10px;padding:10px 20px;font-weight:700;cursor:pointer;border:1px solid transparent;font-size:14px}
+.asab-modal-actions .btn.primary{background:#1F6FEB;color:#fff}
+.asab-modal-actions .btn.danger{background:#b42318;color:#fff}
+.asab-modal-actions .btn.ghost{background:transparent;border-color:rgba(15,42,66,.2);color:inherit}
+
+/* V10-F05: review-before-save summary */
+.asab-review-list{display:flex;flex-direction:column;gap:4px;max-height:320px;overflow:auto;border:1px solid rgba(15,42,66,.1);border-radius:10px;padding:8px}
+.asab-review-row{display:flex;justify-content:space-between;gap:14px;padding:6px 10px;border-radius:8px;font-size:13px}
+.asab-review-row span{color:#5b7186}
+.asab-review-row b{font-weight:600;text-align:left}
+.asab-review-row.changed{background:#fff7e6}
+.asab-review-row.changed b{color:#8a5a00}
+.asab-review-row.sensitive{background:#fde8e8}
+.asab-review-row.sensitive b{color:#b42318}
+
+/* typed purge confirmation */
+.asab-purge-input{width:100%;margin-top:8px;padding:11px 14px;border-radius:10px;border:1.5px solid rgba(15,42,66,.25);font-size:14px;font-family:inherit;background:transparent;color:inherit}
+.asab-purge-input.is-invalid{border-color:#b42318;outline:2px solid rgba(180,35,24,.25)}
+
+/* form submitting state */
+.is-loading{opacity:.75;pointer-events:none}
+
+/* V10-F02: status badges (never rely on color alone — text label always present) */
+.status-badge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 12px;font-size:12px;font-weight:700;background:#eef2f7;color:#3c556e}
+.badge-inactive{background:#f1f3f5;color:#6b7280}
+.badge-available{background:#e7f6ec;color:#137a3f}
+.badge-occupied{background:#e8f0fe;color:#0B4FA8}
+
+/* recycle bin & activity log filters */
+.filters-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:16px}
+.filters-bar .field{display:flex;flex-direction:column;gap:4px}
+.filters-bar label{font-size:12px;color:#5b7186}
+
+/* audit diff */
+.audit-diff{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.diff-old,.diff-new{border-radius:8px;padding:8px 10px;font-size:12px;direction:ltr;text-align:left;overflow:auto;max-height:180px}
+.diff-old{background:rgba(180,35,24,.08);border:1px solid rgba(180,35,24,.2)}
+.diff-new{background:rgba(19,122,63,.08);border:1px solid rgba(19,122,63,.2)}
+
+/* dark theme overrides */
+html[data-theme="dark"] .asab-modal{background:#10273c;color:#e6eef6;border-color:rgba(255,255,255,.08)}
+html[data-theme="dark"] .asab-modal-record{background:rgba(255,255,255,.06)}
+html[data-theme="dark"] .asab-modal-actions .btn.ghost{border-color:rgba(255,255,255,.25)}
+html[data-theme="dark"] .asab-review-list{border-color:rgba(255,255,255,.12)}
+html[data-theme="dark"] .asab-review-row span{color:#9db4c8}
+html[data-theme="dark"] .asab-review-row.changed{background:rgba(255,180,0,.12)}
+html[data-theme="dark"] .asab-review-row.sensitive{background:rgba(255,80,80,.14)}
+html[data-theme="dark"] .status-badge{background:#1b3550;color:#bcd2e6}

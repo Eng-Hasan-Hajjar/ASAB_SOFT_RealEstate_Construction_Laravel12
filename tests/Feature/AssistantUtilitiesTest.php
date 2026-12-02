@@ -35,6 +35,10 @@ final class AssistantUtilitiesTest extends TestCase
 
     public function test_unit_consumption_question_matches_documented_example(): void
     {
+        // V10 test-hygiene fix (documented): freeze "today" to mid-month. On the 1st of a
+        // month, startOfMonth() == now() and the V9-B duplicate-reading guard correctly
+        // rejects the second reading — a calendar-dependent test defect, not app behavior.
+        $this->travelTo(now()->startOfMonth()->addDays(14));
         $c = $this->workspace('u1');
         [$unit, $meter] = $this->unitWithMeter($c, 'عقار النخبة', '101');
         $service = app(MeterConsumption::class);
@@ -94,6 +98,9 @@ final class AssistantUtilitiesTest extends TestCase
 
     public function test_cost_is_finance_gated_and_never_fabricated(): void
     {
+        // V10 test-hygiene fix (documented): freeze "today" to mid-month — see the
+        // explanation on test_unit_consumption_question_matches_documented_example.
+        $this->travelTo(now()->startOfMonth()->addDays(14));
         $c = $this->workspace('c1');
         [, $meter] = $this->unitWithMeter($c, 'عقار النخبة', '101');
         $service = app(MeterConsumption::class);

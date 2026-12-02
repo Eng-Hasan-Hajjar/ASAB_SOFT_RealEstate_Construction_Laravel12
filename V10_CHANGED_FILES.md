@@ -1,0 +1,71 @@
+# V10.0 Changed Files
+
+إجمالي الملفات داخل الحزمة (باستثناء وثائق التسليم الستة): **64** — جديد: 38، معدّل: 26.  
+المستثنى عمداً: `vendor/`, `node_modules/`, `.git/`, `.env`, `storage/`, `bootstrap/cache/`, قواعد البيانات الحقيقية، كلمات المرور، بيانات العملاء.
+
+- [جديد] `app/Console/Commands/AsabBackup.php`
+- [جديد] `app/Console/Commands/AuditRentalStatus.php`
+- [جديد] `app/Http/Controllers/ActivityLogController.php`
+- [جديد] `app/Http/Controllers/DocumentsController.php`
+- [معدّل] `app/Http/Controllers/ImportController.php`
+- [معدّل] `app/Http/Controllers/ModuleController.php`
+- [معدّل] `app/Http/Controllers/PlatformController.php`
+- [جديد] `app/Http/Controllers/RecycleBinController.php`
+- [معدّل] `app/Models/ActivityLog.php`
+- [معدّل] `app/Models/Company.php`
+- [معدّل] `app/Models/Contact.php`
+- [معدّل] `app/Models/Property.php`
+- [معدّل] `app/Models/Unit.php`
+- [جديد] `app/Services/ArabicPdf.php`
+- [معدّل] `app/Services/Audit.php`
+- [جديد] `app/Services/BackupManager.php`
+- [معدّل] `app/Services/LocalAssistant.php`
+- [جديد] `app/Support/DeleteGuard.php`
+- [معدّل] `composer.json`
+- [معدّل] `composer.lock`
+- [جديد] `config/backup.php`
+- [جديد] `database/migrations/2026_12_01_000011_v10_data_protection_and_documents.php`
+- [جديد] `public/assets/css/asab-v10.css`
+- [جديد] `public/assets/images/icon-192.png`
+- [جديد] `public/assets/images/icon-512.png`
+- [جديد] `public/assets/images/icon-maskable-512.png`
+- [جديد] `public/assets/js/asab-v10.js`
+- [جديد] `public/manifest.webmanifest`
+- [جديد] `public/offline.html`
+- [جديد] `public/sw.js`
+- [جديد] `resources/fonts/Amiri-Bold.ttf`
+- [جديد] `resources/fonts/Amiri-Regular.ttf`
+- [جديد] `resources/views/activity-log/index.blade.php`
+- [معدّل] `resources/views/components/ops-icon.blade.php`
+- [جديد] `resources/views/documents/invoice.blade.php`
+- [جديد] `resources/views/documents/layout.blade.php`
+- [جديد] `resources/views/documents/lease.blade.php`
+- [جديد] `resources/views/documents/meter.blade.php`
+- [جديد] `resources/views/documents/property.blade.php`
+- [جديد] `resources/views/documents/receipt.blade.php`
+- [جديد] `resources/views/documents/statement.blade.php`
+- [جديد] `resources/views/documents/unit.blade.php`
+- [جديد] `resources/views/documents/voucher.blade.php`
+- [معدّل] `resources/views/finance/index.blade.php`
+- [معدّل] `resources/views/invoices/show.blade.php`
+- [معدّل] `resources/views/layouts/app.blade.php`
+- [معدّل] `resources/views/leases/show.blade.php`
+- [معدّل] `resources/views/meters/show.blade.php`
+- [معدّل] `resources/views/modules/form.blade.php`
+- [معدّل] `resources/views/modules/index.blade.php`
+- [معدّل] `resources/views/modules/preview.blade.php`
+- [معدّل] `resources/views/modules/show-property.blade.php`
+- [معدّل] `resources/views/platform/index.blade.php`
+- [جديد] `resources/views/recycle-bin/index.blade.php`
+- [معدّل] `routes/console.php`
+- [معدّل] `routes/web.php`
+- [معدّل] `tests/Feature/AssistantUtilitiesTest.php`
+- [جديد] `tests/Feature/V10ActivityLogTest.php`
+- [جديد] `tests/Feature/V10AssistantTest.php`
+- [جديد] `tests/Feature/V10BackupTest.php`
+- [جديد] `tests/Feature/V10DocumentsTest.php`
+- [جديد] `tests/Feature/V10PwaTest.php`
+- [جديد] `tests/Feature/V10RecycleBinTest.php`
+- [جديد] `tests/Feature/V10RentalStatusAuditTest.php`
+
+ملاحظة: `composer.json` و`composer.lock` مدرجان لأن V10 تضيف اعتماد `mpdf/mpdf` للـ PDF العربي. `tests/Feature/AssistantUtilitiesTest.php` معدّل لإصلاح flakiness زمنية فقط كما في تقرير الاختبارات.

@@ -13,9 +13,16 @@
  </script>
  <title>@yield('title','لوحة العمليات') | عصب سوفت ASAB SOFT</title>
  <link rel="icon" href="{{ asset('assets/images/brand.svg') }}" type="image/svg+xml">
+ {{-- V10-F01: PWA — installable internal app. The service worker caches static assets only; never tenant pages or financial data. --}}
+ <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+ <meta name="mobile-web-app-capable" content="yes">
+ <meta name="apple-mobile-web-app-capable" content="yes">
+ <meta name="apple-mobile-web-app-title" content="عصب سوفت">
+ <link rel="apple-touch-icon" href="{{ asset('assets/images/icon-192.png') }}">
  <link rel="stylesheet" href="{{ asset('assets/css/app.css') }}?v=6">
  <link rel="stylesheet" href="{{ asset('assets/css/asab-v6.css') }}?v=6">
  <link rel="stylesheet" href="{{ asset('assets/css/asab-v7.css') }}?v=7.1">
+ <link rel="stylesheet" href="{{ asset('assets/css/asab-v10.css') }}?v=10.0">
 </head>
 <body>
  <div class="shell" id="appShell">
@@ -64,6 +71,11 @@
                 ['asab.history.finance','مراجعة التحصيلات السابقة','wallet','asab.history.finance|asab.receipts.*'],
                 ['imports.index','استيراد البيانات','upload','imports.*'],
             ]:[]),
+            // V10-F06 / V10-F04 — audit trail & recycle bin (management only).
+            ...(in_array($workspaceRole,['company_admin','manager'],true)?[
+                ['activity-log.index','سجل النشاطات','shield','activity-log.*'],
+                ['trash.index','سلة المحذوفات','trash','trash.*'],
+            ]:[]),
         ],
         ...((in_array($workspaceRole,['company_admin','manager'],true))?['إعدادات الإدارة'=>[['staff.index','الموظفون والصلاحيات','people','staff.*']]]:[]),
     ];
@@ -94,13 +106,15 @@
      <x-ops-nav :url="route('profile.edit')" label="ملفي وأمان الحساب" icon="settings" :active="request()->routeIs('profile.*')" />
     </div>
    </nav>
-   <div class="sidebar-footer"><span class="live-dot"></span> منصة داخلية قابلة للتوسّع <small>v7.0 · Laravel 12</small></div>
+   <div class="sidebar-footer"><span class="live-dot"></span> منصة داخلية قابلة للتوسّع <small>v10.0 · Laravel 12</small></div>
   </aside>
   <div class="main-column">
    <header class="topbar">
     <div class="topbar-title"><button class="menu-btn" id="menuBtn" type="button" aria-label="فتح القائمة" aria-controls="sidebar" aria-expanded="true" title="طي أو فتح القائمة"><x-ops-icon name="menu" /></button>
     <span class="topbar-breadcrumb">عصب سوفت <em>/</em> @yield('title','لوحة العمليات')</span></div>
     <div class="topbar-actions">
+     {{-- V10-F01: PWA install button — shown only when the browser allows installation; hidden once installed. --}}
+     <button class="pwa-install-btn" id="pwaInstallBtn" type="button" hidden><x-ops-icon name="install" /> تثبيت تطبيق عصب سوفت</button>
      <button class="ops-tool theme-toggle" id="themeToggle" type="button" aria-label="تبديل المظهر" aria-pressed="false" title="تبديل المظهر">
       <x-ops-icon name="moon" class="ops-icon-dark" /><x-ops-icon name="sun" class="ops-icon-light" />
      </button>
@@ -120,6 +134,8 @@
  </div>
 <script src="{{ asset('assets/js/app.js') }}?v=7" defer></script>
  <script src="{{ asset('assets/js/asab-v6.js') }}?v=6" defer></script>
+ {{-- V10: PWA registration, professional confirm modals, review-before-save, double-submit prevention. --}}
+ <script src="{{ asset('assets/js/asab-v10.js') }}?v=10.0" defer></script>
  @stack('scripts')
 </body>
 </html>
