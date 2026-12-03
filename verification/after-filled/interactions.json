@@ -1,0 +1,134 @@
+{
+  "checks": {
+    "menuOpen": true,
+    "menuEscape": true,
+    "menuOutside": true,
+    "intentSale": true,
+    "searchParameters": true,
+    "searchResults": true,
+    "catalogueResponsive": true,
+    "workflow": true,
+    "localAiDemo": true,
+    "faq": true,
+    "english": true,
+    "resizeWithoutReload": true,
+    "reducedMotion": true,
+    "longText": true,
+    "zoom200Equivalent": {
+      "clientWidth": 640,
+      "scrollWidth": 640,
+      "pass": true,
+      "method": "1280px at 200% browser zoom represented by a 640 CSS px reflow viewport"
+    },
+    "noJavaScript": true,
+    "forcedWebglFallback": true,
+    "propertyDetailContent": true,
+    "propertyDetailHorizontal": {
+      "clientWidth": 390,
+      "scrollWidth": 10389,
+      "pass": false
+    },
+    "propertyDetailOverflowSource": [
+      {
+        "tag": "INPUT",
+        "class": "hp-field",
+        "name": "website"
+      }
+    ],
+    "finalConsoleClean": true
+  },
+  "filled": [
+    {
+      "width": 320,
+      "scrollWidth": 320,
+      "cards": 3,
+      "categories": 3,
+      "cities": 3,
+      "metrics": [
+        "3",
+        "3",
+        "3",
+        "2"
+      ],
+      "clipped": 0,
+      "pass": true
+    },
+    {
+      "width": 390,
+      "scrollWidth": 390,
+      "cards": 3,
+      "categories": 3,
+      "cities": 3,
+      "metrics": [
+        "3",
+        "3",
+        "3",
+        "2"
+      ],
+      "clipped": 0,
+      "pass": true
+    },
+    {
+      "width": 768,
+      "scrollWidth": 768,
+      "cards": 3,
+      "categories": 3,
+      "cities": 3,
+      "metrics": [
+        "3",
+        "3",
+        "3",
+        "2"
+      ],
+      "clipped": 0,
+      "pass": true
+    },
+    {
+      "width": 1024,
+      "scrollWidth": 1024,
+      "cards": 3,
+      "categories": 3,
+      "cities": 3,
+      "metrics": [
+        "3",
+        "3",
+        "3",
+        "2"
+      ],
+      "clipped": 0,
+      "pass": true
+    },
+    {
+      "width": 1440,
+      "scrollWidth": 1440,
+      "cards": 3,
+      "categories": 3,
+      "cities": 3,
+      "metrics": [
+        "3",
+        "3",
+        "3",
+        "2"
+      ],
+      "clipped": 0,
+      "pass": true
+    },
+    {
+      "width": 1920,
+      "scrollWidth": 1920,
+      "cards": 3,
+      "categories": 3,
+      "cities": 3,
+      "metrics": [
+        "3",
+        "3",
+        "3",
+        "2"
+      ],
+      "clipped": 0,
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "failedRequests": []
+}

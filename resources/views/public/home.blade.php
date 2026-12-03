@@ -3,12 +3,12 @@
 @section('title', ($en = request()->query('lang') === 'en') ? 'ASAB SOFT | Smart Real Estate & Construction Platform' : 'عصب سوفت | منصة إدارة العقارات والمقاولات الذكية')
 
 @push('head')
-<link rel="stylesheet" href="{{ asset('assets/css/homepage.css') }}?v=2027.2">
+<link rel="stylesheet" href="{{ asset('assets/css/homepage.css') }}?v=2027.3">
 @endpush
 
 @push('scripts')
-<script type="module" src="{{ asset('assets/js/homepage-city.js') }}?v=2027.2"></script>
-<script defer src="{{ asset('assets/js/homepage.js') }}?v=2027.2"></script>
+<script type="module" src="{{ asset('assets/js/homepage-city.js') }}?v=2027.3"></script>
+<script defer src="{{ asset('assets/js/homepage.js') }}?v=2027.3"></script>
 @endpush
 
 @php
@@ -60,82 +60,80 @@ $faqs = [
 @section('content')
 <div class="home2027" data-lang="{{ $en ? 'en' : 'ar' }}">
 <section class="hp-hero" id="hero">
-  <div class="hp-city-shell" aria-hidden="true">
-    <canvas id="smart-city"></canvas>
-    <div class="hp-city-fallback">
-      <span></span><span></span><span></span><span></span><span></span><span></span>
-    </div>
-  </div>
-  <div class="pub-container hp-hero-grid">
-    <div class="hp-hero-copy">
-      <p class="hp-kicker"><span></span>{{ $t(['منصة عقارية ومقاولات ذكية', 'Smart real-estate and construction platform']) }}</p>
-      <h1>{{ $t(['مستقبل إدارة العقارات يبدأ من هنا', 'The future of real-estate operations starts here']) }}</h1>
-      <p class="hp-lead">
-        {{ $t(['منصة عربية أولاً تجمع العقارات والوحدات والعقود والفواتير والمقاولات والتقارير في نظام واحد آمن متعدد الشركات.', 'An Arabic-first platform that unifies properties, units, leases, invoices, construction and reports in one secure multi-company system.']) }}
-      </p>
-      <div class="hp-actions">
-        <a class="hp-btn primary" href="{{ route('public.catalogue') }}">{{ $t(['اكتشف العقارات', 'Explore properties']) }}</a>
-        <a class="hp-btn ghost" href="#solutions">{{ $t(['اكتشف حلول الشركات', 'Discover business solutions']) }}</a>
-        <a class="hp-btn dark" href="{{ auth()->check() ? (\App\Support\Workspace::ownerHome() ? route('platform.index') : route('dashboard')) : route('login') }}">{{ $t(['دخول لوحة التحكم', 'Open dashboard']) }}</a>
-      </div>
-
-      <form class="hp-search" id="search" method="GET" action="{{ route('public.catalogue') }}" aria-label="{{ $t(['البحث العقاري', 'Property search']) }}">
-        <div class="hp-search-tabs" role="tablist" aria-label="{{ $t(['نوع العرض', 'Listing intent']) }}">
-          <button type="button" class="active" data-intent="">{{ $t(['الكل', 'All']) }}</button>
-          <button type="button" data-intent="rent">{{ $t(['للإيجار', 'For rent']) }}</button>
-          <button type="button" data-intent="sale">{{ $t(['للبيع', 'For sale']) }}</button>
+  <div class="pub-container hp-hero-layout">
+    <div class="hp-hero-main">
+      <div class="hp-hero-copy">
+        <p class="hp-kicker"><span></span>{{ $t(['منصة عقارية ومقاولات ذكية', 'Smart real-estate and construction platform']) }}</p>
+        <h1>{{ $t(['مستقبل إدارة العقارات يبدأ من هنا', 'The future of real-estate operations starts here']) }}</h1>
+        <p class="hp-lead">{{ $t(['منصة عربية أولاً تجمع العقارات والوحدات والعقود والفواتير والمقاولات والتقارير في نظام واحد آمن متعدد الشركات.', 'An Arabic-first platform that unifies properties, units, leases, invoices, construction and reports in one secure multi-company system.']) }}</p>
+        <div class="hp-actions">
+          <a class="hp-btn primary" href="{{ route('public.catalogue') }}">{{ $t(['اكتشف العقارات', 'Explore properties']) }}</a>
+          <a class="hp-btn ghost" href="#solutions">{{ $t(['اكتشف حلول الشركات', 'Discover business solutions']) }}</a>
+          <a class="hp-btn dark" href="{{ auth()->check() ? (\App\Support\Workspace::ownerHome() ? route('platform.index') : route('dashboard')) : route('login') }}">{{ $t(['دخول لوحة التحكم', 'Open dashboard']) }}</a>
         </div>
-        <input type="hidden" name="intent" id="hp-intent" value="">
-        <label>
-          <span>{{ $t(['ابحث', 'Search']) }}</span>
-          <input name="q" placeholder="{{ $t(['المدينة، الحي أو اسم العقار', 'City, district or property name']) }}" autocomplete="off">
-        </label>
-        <label>
-          <span>{{ $t(['الدولة', 'Country']) }}</span>
-          <select name="country">
-            <option value="">{{ $t(['كل الدول', 'All countries']) }}</option>
-            <option value="SA">{{ $t(['السعودية', 'Saudi Arabia']) }}</option>
-            <option value="BH">{{ $t(['البحرين', 'Bahrain']) }}</option>
-          </select>
-        </label>
-        <label>
-          <span>{{ $t(['نوع الوحدة', 'Unit type']) }}</span>
-          <select name="type">
-            <option value="">{{ $t(['كل الأنواع', 'All types']) }}</option>
-            @foreach(['apartment' => 'شقة', 'villa' => 'فيلا', 'office' => 'مكتب', 'shop' => 'محل', 'warehouse' => 'مستودع', 'other' => 'أخرى'] as $key => $label)
-              <option value="{{ $key }}">{{ $en ? ucfirst($key) : $label }}</option>
-            @endforeach
-          </select>
-        </label>
-        <details class="hp-advanced">
-          <summary>{{ $t(['فلاتر متقدمة', 'Advanced filters']) }}</summary>
-          <div>
-            <label><span>{{ $t(['المدينة', 'City']) }}</span><input name="city" placeholder="{{ $t(['مثل الدمام أو المنامة', 'e.g. Dammam or Manama']) }}"></label>
-            <label><span>{{ $t(['غرف على الأقل', 'Min rooms']) }}</span><input type="number" min="0" max="20" name="rooms"></label>
-            <label><span>{{ $t(['السعر من', 'Price from']) }}</span><input type="number" min="0" name="min"></label>
-            <label><span>{{ $t(['إلى', 'To']) }}</span><input type="number" min="0" name="max"></label>
-          </div>
-        </details>
-        <button class="hp-search-submit" type="submit">{{ $t(['ابحث الآن', 'Search now']) }}</button>
-      </form>
+      </div>
+      <div class="hp-hero-visual" aria-hidden="true">
+        <div class="hp-city-shell">
+          <canvas id="smart-city"></canvas>
+          <div class="hp-city-fallback"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        </div>
+        <div class="hp-orbit-card one"><b>{{ $t(['إدارة العقارات', 'Property management']) }}</b><small>{{ $t(['أصول ووحدات وحالات', 'Assets, units and states']) }}</small></div>
+        <div class="hp-orbit-card two"><b>{{ $t(['العقود والإيجارات', 'Leases & contracts']) }}</b><small>{{ $t(['استحقاقات وتحصيل', 'Due dates and collection']) }}</small></div>
+        <div class="hp-orbit-card three"><b>{{ $t(['التقارير الذكية', 'Smart reports']) }}</b><small>{{ $t(['قراءة تشغيلية أوضح', 'Clearer operational view']) }}</small></div>
+      </div>
     </div>
 
-    <div class="hp-hero-visual" aria-hidden="true">
-      <div class="hp-orbit-card one"><b>{{ $t(['إدارة العقارات', 'Property management']) }}</b><small>{{ $t(['أصول ووحدات وحالات', 'Assets, units and states']) }}</small></div>
-      <div class="hp-orbit-card two"><b>{{ $t(['العقود والإيجارات', 'Leases & contracts']) }}</b><small>{{ $t(['استحقاقات وتحصيل', 'Due dates and collection']) }}</small></div>
-      <div class="hp-orbit-card three"><b>{{ $t(['التقارير الذكية', 'Smart reports']) }}</b><small>{{ $t(['قراءة تشغيلية أوضح', 'Clearer operational view']) }}</small></div>
-      <div class="hp-live" aria-label="{{ $t(['إحصائيات المنصة', 'Platform statistics']) }}">
-        <div><strong data-count="{{ $metrics['listings'] }}">0</strong><span>{{ $t(['عقار منشور', 'Published properties']) }}</span></div>
-        <div><strong data-count="{{ $metrics['units'] }}">0</strong><span>{{ $t(['وحدة متاحة', 'Available units']) }}</span></div>
-        <div><strong data-count="{{ $metrics['cities'] }}">0</strong><span>{{ $t(['مدينة', 'Cities']) }}</span></div>
-        <div><strong data-count="{{ $metrics['countries'] }}">0</strong><span>{{ $t(['دولة', 'Countries']) }}</span></div>
+    <form class="hp-search" id="search" method="GET" action="{{ route('public.catalogue') }}" aria-label="{{ $t(['البحث العقاري', 'Property search']) }}">
+      <div class="hp-search-tabs" role="group" aria-label="{{ $t(['نوع العرض', 'Listing intent']) }}">
+        <button type="button" class="active" data-intent="" aria-pressed="true">{{ $t(['الكل', 'All']) }}</button>
+        <button type="button" data-intent="rent" aria-pressed="false">{{ $t(['للإيجار', 'For rent']) }}</button>
+        <button type="button" data-intent="sale" aria-pressed="false">{{ $t(['للبيع', 'For sale']) }}</button>
       </div>
+      <input type="hidden" name="intent" id="hp-intent" value="">
+      <label>
+        <span>{{ $t(['ابحث', 'Search']) }}</span>
+        <input name="q" placeholder="{{ $t(['المدينة، الحي أو اسم العقار', 'City, district or property name']) }}" autocomplete="off">
+      </label>
+      <label>
+        <span>{{ $t(['الدولة', 'Country']) }}</span>
+        <select name="country">
+          <option value="">{{ $t(['كل الدول', 'All countries']) }}</option>
+          <option value="SA">{{ $t(['السعودية', 'Saudi Arabia']) }}</option>
+          <option value="BH">{{ $t(['البحرين', 'Bahrain']) }}</option>
+        </select>
+      </label>
+      <label>
+        <span>{{ $t(['نوع الوحدة', 'Unit type']) }}</span>
+        <select name="type">
+          <option value="">{{ $t(['كل الأنواع', 'All types']) }}</option>
+          @foreach(['apartment' => 'شقة', 'villa' => 'فيلا', 'office' => 'مكتب', 'shop' => 'محل', 'warehouse' => 'مستودع', 'other' => 'أخرى'] as $key => $label)
+            <option value="{{ $key }}">{{ $en ? ucfirst($key) : $label }}</option>
+          @endforeach
+        </select>
+      </label>
+      <button class="hp-search-submit" type="submit">{{ $t(['ابحث الآن', 'Search now']) }}</button>
+      <details class="hp-advanced">
+        <summary>{{ $t(['فلاتر متقدمة', 'Advanced filters']) }}</summary>
+        <div>
+          <label><span>{{ $t(['المدينة', 'City']) }}</span><input name="city" placeholder="{{ $t(['مثل الدمام أو المنامة', 'e.g. Dammam or Manama']) }}"></label>
+          <label><span>{{ $t(['غرف على الأقل', 'Min rooms']) }}</span><input type="number" min="0" max="20" name="rooms"></label>
+          <label><span>{{ $t(['السعر من', 'Price from']) }}</span><input type="number" min="0" name="min"></label>
+          <label><span>{{ $t(['إلى', 'To']) }}</span><input type="number" min="0" name="max"></label>
+        </div>
+      </details>
+    </form>
+
+    <div class="hp-live" aria-label="{{ $t(['إحصائيات المنصة العامة', 'Public platform statistics']) }}">
+      <div><strong data-count="{{ $metrics['listings'] }}">{{ $metrics['listings'] }}</strong><span>{{ $t(['عقار منشور', 'Published properties']) }}</span></div>
+      <div><strong data-count="{{ $metrics['units'] }}">{{ $metrics['units'] }}</strong><span>{{ $t(['وحدة متاحة', 'Available units']) }}</span></div>
+      <div><strong data-count="{{ $metrics['cities'] }}">{{ $metrics['cities'] }}</strong><span>{{ $t(['مدينة', 'Cities']) }}</span></div>
+      <div><strong data-count="{{ $metrics['countries'] }}">{{ $metrics['countries'] }}</strong><span>{{ $t(['دولة', 'Countries']) }}</span></div>
     </div>
   </div>
 </section>
 
 <section class="hp-section hp-cats" id="categories"><div class="pub-container">
-  <div class="hp-head">
+  <div class="hp-head" data-reveal>
     <div><span>{{ $t(['تصفح حسب التصنيف', 'Browse by category']) }}</span><h2>{{ $t(['اكتشف العقار الذي يناسب تطلعاتك', 'Find the asset that matches your ambition']) }}</h2></div>
     <a href="{{ route('public.catalogue') }}">{{ $t(['كل العقارات', 'All properties']) }}</a>
   </div>
@@ -154,7 +152,7 @@ $faqs = [
 </div></section>
 
 <section class="hp-section hp-listings" id="listings"><div class="pub-container">
-  <div class="hp-head">
+  <div class="hp-head" data-reveal>
     <div><span>{{ $t(['أحدث العقارات', 'Latest listings']) }}</span><h2>{{ $t(['عقارات منشورة من السوق الحقيقي', 'Published properties from the live marketplace']) }}</h2></div>
     <a href="{{ route('public.catalogue') }}">{{ $t(['عرض الكل', 'View all']) }}</a>
   </div>
@@ -172,7 +170,7 @@ $faqs = [
 </div></section>
 
 <section class="hp-section hp-cities" id="cities"><div class="pub-container">
-  <div class="hp-head">
+  <div class="hp-head" data-reveal>
     <div><span>{{ $t(['المدن والأسواق', 'Cities & markets']) }}</span><h2>{{ $t(['انتشار حقيقي يعتمد على البيانات المنشورة', 'Real coverage based on published data']) }}</h2></div>
     <a href="{{ route('public.catalogue') }}">{{ $t(['ابحث في السوق', 'Search the market']) }}</a>
   </div>
@@ -193,7 +191,7 @@ $faqs = [
 </div></section>
 
 <section class="hp-section hp-solutions" id="solutions"><div class="pub-container">
-  <div class="hp-head center">
+  <div class="hp-head center" data-reveal>
     <div>
       <span>{{ $t(['منظومة متكاملة', 'One connected system']) }}</span>
       <h2>{{ $t(['كل إدارة العقارات في مكان واحد', 'All property operations in one place']) }}</h2>
@@ -213,18 +211,18 @@ $faqs = [
 </div></section>
 
 <section class="hp-section hp-workflow" id="workflow"><div class="pub-container">
-  <div class="hp-head center"><div><span>{{ $t(['دورة العمل', 'Operating loop']) }}</span><h2>{{ $t(['من العقار إلى التقرير في خط واحد', 'From property to report in one line']) }}</h2></div></div>
-  <div class="hp-flow" role="list" aria-label="{{ $t(['ترابط العمليات العقارية', 'Real-estate workflow']) }}">
-    @foreach($workflow as $node)
-      <button class="hp-node" type="button" data-flow="{{ $node[1] }}" role="listitem"><span></span><b>{{ $node[0] }}</b></button>
+  <div class="hp-head center" data-reveal><div><span>{{ $t(['دورة العمل', 'Operating loop']) }}</span><h2>{{ $t(['من العقار إلى التقرير في خط واحد', 'From property to report in one line']) }}</h2></div></div>
+  <div class="hp-flow" role="group" aria-label="{{ $t(['ترابط العمليات العقارية', 'Real-estate workflow']) }}" data-reveal>
+    @foreach($workflow as $index => $node)
+      <button class="hp-node" type="button" data-flow="{{ $node[1] }}" aria-pressed="false" aria-controls="flow-desc"><span data-step="{{ $index + 1 }}"></span><b>{{ $node[0] }}</b></button>
     @endforeach
   </div>
-  <p class="hp-flow-desc" id="flow-desc">{{ $t(['اضغط على أي مرحلة لقراءة دورها داخل المنظومة.', 'Select any stage to read its role inside the system.']) }}</p>
+  <p class="hp-flow-desc" id="flow-desc" aria-live="polite">{{ $t(['اضغط على أي مرحلة لقراءة دورها داخل المنظومة.', 'Select any stage to read its role inside the system.']) }}</p>
 </div></section>
 
 <section class="hp-section hp-ai" id="assistant"><div class="pub-container hp-ai-grid">
   <div>
-    <span class="hp-kicker dark"><span></span> AI-POWERED REAL ESTATE INTELLIGENCE</span>
+    <span class="hp-kicker dark latin"><span></span> AI-POWERED REAL ESTATE INTELLIGENCE</span>
     <h2>{{ $t(['تحدث مع عقاراتك بذكاء', 'Talk to your portfolio intelligently']) }}</h2>
     <p>{{ $t(['المساعد الحالي داخل المنصة محلي ومخصص للمستخدمين المصرح لهم. هذا العرض التوضيحي لا يتصل ببيانات العملاء ولا يرسل شيئاً إلى خدمة خارجية.', 'The current in-platform assistant is local and permission-based. This public demo does not touch customer data or send anything to an external service.']) }}</p>
     <div class="hp-ai-examples">
@@ -235,17 +233,28 @@ $faqs = [
   </div>
   <div class="hp-chat" aria-live="polite">
     <div class="hp-chat-head"><b>{{ $t(['عرض توضيحي آمن', 'Safe front-end demo']) }}</b><span>{{ $t(['لا توجد بيانات حقيقية هنا', 'No real customer data here']) }}</span></div>
-    <div class="hp-chat-body" id="ai-demo"><div class="msg in">{{ $t(['أهلًا بك. اسأل عن البحث العقاري العام أو عن قدرات المنظومة.', 'Welcome. Ask about public property search or platform capabilities.']) }}</div></div>
+    <div class="hp-chat-body" id="ai-demo" role="log" aria-live="polite" aria-relevant="additions"><div class="msg in">{{ $t(['أهلًا بك. اسأل عن البحث العقاري العام أو عن قدرات المنظومة.', 'Welcome. Ask about public property search or platform capabilities.']) }}</div></div>
     <form class="hp-chat-form" id="ai-form">
-      <input name="question" placeholder="{{ $t(['اكتب سؤالاً توضيحياً…', 'Type a demo question…']) }}" autocomplete="off">
+      <label class="hp-sr-only" for="ai-question">{{ $t(['سؤالك للعرض التوضيحي', 'Your demo question']) }}</label>
+      <input id="ai-question" name="question" maxlength="240" placeholder="{{ $t(['اكتب سؤالاً توضيحياً…', 'Type a demo question…']) }}" autocomplete="off">
       <button type="submit">{{ $t(['إرسال', 'Send']) }}</button>
     </form>
   </div>
 </div></section>
 
 <section class="hp-section hp-whatsapp" id="whatsapp"><div class="pub-container hp-wa-grid">
-  <div class="hp-phone" aria-hidden="true"><div class="hp-phone-screen"><div class="wa-head">{{ $t(['المساعد العقاري الذكي عبر واتساب', 'Smart real-estate assistant over WhatsApp']) }}</div><div class="wa-body" id="wa-demo"></div></div></div>
-  <div>
+  <div class="hp-phone" role="img" aria-label="{{ $t(['محاكاة توضيحية لمحادثة عقارية عبر واتساب، وليست محادثة حقيقية', 'Illustrative WhatsApp property conversation, not a live chat']) }}" data-reveal>
+    <div class="hp-phone-screen">
+      <div class="wa-head">{{ $t(['المساعد العقاري الذكي عبر واتساب', 'Smart real-estate assistant over WhatsApp']) }}</div>
+      <div class="wa-body" id="wa-demo">
+        <div class="wa-msg client">{{ $t(['هل تتوفر شقة مفروشة في الخبر؟', 'Do you have a furnished apartment in Khobar?']) }}</div>
+        <div class="wa-msg bot">{{ $t(['أهلًا بك، هل ترغب في إيجار شهري أم سنوي؟', 'Welcome. Do you prefer monthly or yearly rent?']) }}</div>
+        <div class="wa-msg client">{{ $t(['شهري، غرفتان وصالة.', 'Monthly, two bedrooms and a living room.']) }}</div>
+        <div class="wa-msg bot">{{ $t(['يمكنني مساعدتك في البحث عن الخيارات المطابقة لاحتياجاتك.', 'I can help you search options that match your needs.']) }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="hp-wa-copy" data-reveal>
     <span>{{ $t(['خدمة مستقبلية معلنة بوضوح', 'Clearly marked upcoming service']) }}</span>
     <h2>{{ $t(['المساعد العقاري الذكي عبر واتساب', 'Smart real-estate assistant over WhatsApp']) }}</h2>
     <p>{{ $t(['المحادثة المعروضة محاكاة توضيحية فقط. الربط الفعلي مع واتساب يحتاج إلى إعداد الخدمة واعتماد العميل، ولا يتم عرض أي بيانات داخلية هنا.', 'The conversation shown is a demo simulation only. Real WhatsApp integration requires service setup and customer approval, and no internal data is shown here.']) }}</p>
@@ -254,20 +263,27 @@ $faqs = [
 </div></section>
 
 <section class="hp-section hp-dashboard" id="dashboard"><div class="pub-container hp-dash-grid">
-  <div>
+  <div class="hp-dash-copy" data-reveal>
     <span>{{ $t(['استعراض لوحة التحكم', 'Dashboard preview']) }}</span>
     <h2>{{ $t(['شركة واحدة. عمليات مترابطة. رؤية أوضح.', 'One company. Connected operations. Clearer visibility.']) }}</h2>
-    <p>{{ $t(['نموذج عرض توضيحي فقط داخل شاشة ثلاثية الأبعاد؛ لا يعرض بيانات حقيقية للعملاء ولا يعدل لوحة التحكم الفعلية.', 'A demo-only mock inside a 3D screen; it shows no real customer data and does not modify the actual dashboard.']) }}</p>
+    <p>{{ $t(['نموذج بصري توضيحي فقط؛ لا يعرض بيانات حقيقية للعملاء ولا يعدل لوحة التحكم الفعلية.', 'An illustrative visual only; it shows no real customer data and does not modify the actual dashboard.']) }}</p>
   </div>
-  <div class="hp-monitor" aria-label="{{ $t(['نموذج توضيحي للوحة التحكم', 'Illustrative dashboard mockup']) }}">
+  <div class="hp-monitor" role="img" aria-label="{{ $t(['رسم توضيحي للوحة عمليات عقارية، دون بيانات حقيقية', 'Illustration of a real-estate operations dashboard with no real data']) }}" data-reveal>
     <div class="hp-monitor-bar"><span></span><span></span><span></span></div>
-    <div class="hp-monitor-body"><div class="mock-sidebar"></div><div class="mock-main"><i></i><i></i><i></i><div class="mock-chart"></div></div></div>
-    <small>{{ $t(['بيانات تجريبية لأغراض العرض', 'Demo data for presentation only']) }}</small>
+    <div class="hp-monitor-body">
+      <div class="mock-sidebar"><b>ASAB SOFT</b><span>{{ $t(['العقارات', 'Properties']) }}</span><span>{{ $t(['العقود', 'Leases']) }}</span><span>{{ $t(['الفواتير', 'Invoices']) }}</span><span>{{ $t(['التقارير', 'Reports']) }}</span></div>
+      <div class="mock-main">
+        <div class="mock-heading"><b>{{ $t(['لوحة العمليات', 'Operations overview']) }}</b><span>{{ $t(['عرض توضيحي', 'Demo']) }}</span></div>
+        <i><span>{{ $t(['الوحدات', 'Units']) }}</span></i><i><span>{{ $t(['الاستحقاقات', 'Dues']) }}</span></i><i><span>{{ $t(['التحصيل', 'Collection']) }}</span></i>
+        <div class="mock-chart"></div>
+      </div>
+    </div>
+    <small>{{ $t(['نموذج بصري بلا أرقام أو بيانات عملاء', 'Visual mockup with no metrics or customer data']) }}</small>
   </div>
 </div></section>
 
 <section class="hp-section hp-business" id="business"><div class="pub-container">
-  <div class="hp-head center"><div><span>{{ $t(['لأصحاب الأعمال', 'For owners & developers']) }}</span><h2>{{ $t(['أدر أعمالك العقارية بطريقة أكثر ذكاءً', 'Run your real-estate business more intelligently']) }}</h2></div></div>
+  <div class="hp-head center" data-reveal><div><span>{{ $t(['لأصحاب الأعمال', 'For owners & developers']) }}</span><h2>{{ $t(['أدر أعمالك العقارية بطريقة أكثر ذكاءً', 'Run your real-estate business more intelligently']) }}</h2></div></div>
   <div class="hp-benefits">
     @foreach($benefits as $benefit)
       <div><span></span>{{ $benefit }}</div>
@@ -294,7 +310,7 @@ $faqs = [
 </div></section>
 
 <section class="hp-section hp-faq" id="faq"><div class="pub-container">
-  <div class="hp-head center"><div><span>{{ $t(['أسئلة شائعة', 'FAQ']) }}</span><h2>{{ $t(['إجابات واضحة قبل البدء', 'Clear answers before you start']) }}</h2></div></div>
+  <div class="hp-head center" data-reveal><div><span>{{ $t(['أسئلة شائعة', 'FAQ']) }}</span><h2>{{ $t(['إجابات واضحة قبل البدء', 'Clear answers before you start']) }}</h2></div></div>
   <div class="hp-faq-list">
     @foreach($faqs as $faq)
       <details><summary>{{ $faq[0] }}</summary><p>{{ $faq[1] }}</p></details>

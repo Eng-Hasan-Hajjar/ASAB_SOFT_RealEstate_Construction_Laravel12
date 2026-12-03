@@ -1,0 +1,2253 @@
+{
+  "report": [
+    {
+      "viewport": 320,
+      "scrollWidth": 451,
+      "bodyScrollWidth": 451,
+      "height": 12375,
+      "horizontalPass": false,
+      "offenders": [
+        {
+          "tag": "DIV",
+          "id": "",
+          "cls": "",
+          "left": -130.9,
+          "right": 308,
+          "width": 438.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "hp-kicker dark",
+          "left": -13,
+          "right": 308,
+          "width": 321,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "",
+          "left": -13,
+          "right": 21,
+          "width": 34,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "H2",
+          "id": "",
+          "cls": "",
+          "left": -130.9,
+          "right": 308,
+          "width": 438.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "P",
+          "id": "",
+          "cls": "",
+          "left": -130.9,
+          "right": 308,
+          "width": 438.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "cls": "hp-ai-examples",
+          "left": -130.9,
+          "right": 308,
+          "width": 438.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "cls": "",
+          "left": -95,
+          "right": 108,
+          "width": 203,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "cls": "hp-chat",
+          "left": -130.9,
+          "right": 308,
+          "width": 438.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "cls": "hp-chat-head",
+          "left": -111.9,
+          "right": 289,
+          "width": 400.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "",
+          "left": -111.9,
+          "right": -9.1,
+          "width": 102.8,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "DIV",
+          "id": "ai-demo",
+          "cls": "hp-chat-body",
+          "left": -111.9,
+          "right": 289,
+          "width": 400.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "cls": "msg in",
+          "left": -38.6,
+          "right": 289,
+          "width": 327.6,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "FORM",
+          "id": "ai-form",
+          "cls": "hp-chat-form",
+          "left": -111.9,
+          "right": 289,
+          "width": 400.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "INPUT",
+          "id": "",
+          "cls": "",
+          "left": -34,
+          "right": 289,
+          "width": 323,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "cls": "",
+          "left": -111.9,
+          "right": -42,
+          "width": 69.9,
+          "position": "static",
+          "transform": "none"
+        }
+      ],
+      "sections": [
+        {
+          "id": "hero",
+          "cls": "hp-hero",
+          "height": 1354
+        },
+        {
+          "id": "categories",
+          "cls": "hp-section hp-cats",
+          "height": 549.2
+        },
+        {
+          "id": "listings",
+          "cls": "hp-section hp-listings",
+          "height": 630.7
+        },
+        {
+          "id": "cities",
+          "cls": "hp-section hp-cities",
+          "height": 589.7
+        },
+        {
+          "id": "solutions",
+          "cls": "hp-section hp-solutions",
+          "height": 2060.3
+        },
+        {
+          "id": "workflow",
+          "cls": "hp-section hp-workflow",
+          "height": 1073.1
+        },
+        {
+          "id": "assistant",
+          "cls": "hp-section hp-ai",
+          "height": 882.3
+        },
+        {
+          "id": "whatsapp",
+          "cls": "hp-section hp-whatsapp",
+          "height": 988.3
+        },
+        {
+          "id": "dashboard",
+          "cls": "hp-section hp-dashboard",
+          "height": 791.7
+        },
+        {
+          "id": "business",
+          "cls": "hp-section hp-business",
+          "height": 1092.3
+        },
+        {
+          "id": "why",
+          "cls": "hp-section hp-why",
+          "height": 592
+        },
+        {
+          "id": "faq",
+          "cls": "hp-section hp-faq",
+          "height": 403.8
+        },
+        {
+          "id": "contact",
+          "cls": "hp-final",
+          "height": 639.5
+        }
+      ],
+      "h1": {
+        "width": 296,
+        "height": 125.3,
+        "fontSize": "36px",
+        "lineHeight": "41.76px",
+        "letterSpacing": "-1.44px",
+        "columns": "none"
+      },
+      "hero": {
+        "width": 320,
+        "height": 1354,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "320px"
+      },
+      "grid": {
+        "width": 296,
+        "height": 1188,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "296px"
+      },
+      "visual": {
+        "width": 296,
+        "height": 176.7,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "none"
+      },
+      "search": {
+        "width": 296,
+        "height": 418.3,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "274px"
+      },
+      "webglReady": false
+    },
+    {
+      "viewport": 360,
+      "scrollWidth": 451,
+      "bodyScrollWidth": 451,
+      "height": 12191,
+      "horizontalPass": false,
+      "offenders": [
+        {
+          "tag": "DIV",
+          "id": "",
+          "cls": "",
+          "left": -90.9,
+          "right": 348,
+          "width": 438.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "H2",
+          "id": "",
+          "cls": "",
+          "left": -90.9,
+          "right": 348,
+          "width": 438.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "P",
+          "id": "",
+          "cls": "",
+          "left": -90.9,
+          "right": 348,
+          "width": 438.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "cls": "hp-ai-examples",
+          "left": -90.9,
+          "right": 348,
+          "width": 438.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "cls": "",
+          "left": -55,
+          "right": 148,
+          "width": 203,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "cls": "hp-chat",
+          "left": -90.9,
+          "right": 348,
+          "width": 438.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "cls": "hp-chat-head",
+          "left": -71.9,
+          "right": 329,
+          "width": 400.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "",
+          "left": -71.9,
+          "right": 30.9,
+          "width": 102.8,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "DIV",
+          "id": "ai-demo",
+          "cls": "hp-chat-body",
+          "left": -71.9,
+          "right": 329,
+          "width": 400.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "FORM",
+          "id": "ai-form",
+          "cls": "hp-chat-form",
+          "left": -71.9,
+          "right": 329,
+          "width": 400.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "cls": "",
+          "left": -71.9,
+          "right": -2,
+          "width": 69.9,
+          "position": "static",
+          "transform": "none"
+        }
+      ],
+      "sections": [
+        {
+          "id": "hero",
+          "cls": "hp-hero",
+          "height": 1324
+        },
+        {
+          "id": "categories",
+          "cls": "hp-section hp-cats",
+          "height": 549.2
+        },
+        {
+          "id": "listings",
+          "cls": "hp-section hp-listings",
+          "height": 602.9
+        },
+        {
+          "id": "cities",
+          "cls": "hp-section hp-cities",
+          "height": 549.2
+        },
+        {
+          "id": "solutions",
+          "cls": "hp-section hp-solutions",
+          "height": 2004.6
+        },
+        {
+          "id": "workflow",
+          "cls": "hp-section hp-workflow",
+          "height": 1073.1
+        },
+        {
+          "id": "assistant",
+          "cls": "hp-section hp-ai",
+          "height": 882.3
+        },
+        {
+          "id": "whatsapp",
+          "cls": "hp-section hp-whatsapp",
+          "height": 988.3
+        },
+        {
+          "id": "dashboard",
+          "cls": "hp-section hp-dashboard",
+          "height": 761.7
+        },
+        {
+          "id": "business",
+          "cls": "hp-section hp-business",
+          "height": 1092.3
+        },
+        {
+          "id": "why",
+          "cls": "hp-section hp-why",
+          "height": 592
+        },
+        {
+          "id": "faq",
+          "cls": "hp-section hp-faq",
+          "height": 403.8
+        },
+        {
+          "id": "contact",
+          "cls": "hp-final",
+          "height": 639.5
+        }
+      ],
+      "h1": {
+        "width": 336,
+        "height": 125.3,
+        "fontSize": "36px",
+        "lineHeight": "41.76px",
+        "letterSpacing": "-1.44px",
+        "columns": "none"
+      },
+      "hero": {
+        "width": 360,
+        "height": 1324,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "360px"
+      },
+      "grid": {
+        "width": 336,
+        "height": 1158,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "336px"
+      },
+      "visual": {
+        "width": 336,
+        "height": 176.7,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "none"
+      },
+      "search": {
+        "width": 336,
+        "height": 418.3,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "314px"
+      },
+      "webglReady": false
+    },
+    {
+      "viewport": 375,
+      "scrollWidth": 451,
+      "bodyScrollWidth": 451,
+      "height": 12074,
+      "horizontalPass": false,
+      "offenders": [
+        {
+          "tag": "DIV",
+          "id": "",
+          "cls": "",
+          "left": -75.9,
+          "right": 363,
+          "width": 438.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "H2",
+          "id": "",
+          "cls": "",
+          "left": -75.9,
+          "right": 363,
+          "width": 438.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "P",
+          "id": "",
+          "cls": "",
+          "left": -75.9,
+          "right": 363,
+          "width": 438.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "cls": "hp-ai-examples",
+          "left": -75.9,
+          "right": 363,
+          "width": 438.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "cls": "",
+          "left": -40,
+          "right": 163,
+          "width": 203,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "cls": "hp-chat",
+          "left": -75.9,
+          "right": 363,
+          "width": 438.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "cls": "hp-chat-head",
+          "left": -56.9,
+          "right": 344,
+          "width": 400.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "",
+          "left": -56.9,
+          "right": 45.9,
+          "width": 102.8,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "DIV",
+          "id": "ai-demo",
+          "cls": "hp-chat-body",
+          "left": -56.9,
+          "right": 344,
+          "width": 400.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "FORM",
+          "id": "ai-form",
+          "cls": "hp-chat-form",
+          "left": -56.9,
+          "right": 344,
+          "width": 400.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "cls": "",
+          "left": -56.9,
+          "right": 13,
+          "width": 69.9,
+          "position": "static",
+          "transform": "none"
+        }
+      ],
+      "sections": [
+        {
+          "id": "hero",
+          "cls": "hp-hero",
+          "height": 1324
+        },
+        {
+          "id": "categories",
+          "cls": "hp-section hp-cats",
+          "height": 549.2
+        },
+        {
+          "id": "listings",
+          "cls": "hp-section hp-listings",
+          "height": 602.9
+        },
+        {
+          "id": "cities",
+          "cls": "hp-section hp-cities",
+          "height": 549.2
+        },
+        {
+          "id": "solutions",
+          "cls": "hp-section hp-solutions",
+          "height": 1955.2
+        },
+        {
+          "id": "workflow",
+          "cls": "hp-section hp-workflow",
+          "height": 1073.1
+        },
+        {
+          "id": "assistant",
+          "cls": "hp-section hp-ai",
+          "height": 882.3
+        },
+        {
+          "id": "whatsapp",
+          "cls": "hp-section hp-whatsapp",
+          "height": 988.3
+        },
+        {
+          "id": "dashboard",
+          "cls": "hp-section hp-dashboard",
+          "height": 761.7
+        },
+        {
+          "id": "business",
+          "cls": "hp-section hp-business",
+          "height": 1092.3
+        },
+        {
+          "id": "why",
+          "cls": "hp-section hp-why",
+          "height": 564.3
+        },
+        {
+          "id": "faq",
+          "cls": "hp-section hp-faq",
+          "height": 363.3
+        },
+        {
+          "id": "contact",
+          "cls": "hp-final",
+          "height": 639.5
+        }
+      ],
+      "h1": {
+        "width": 351,
+        "height": 125.3,
+        "fontSize": "36px",
+        "lineHeight": "41.76px",
+        "letterSpacing": "-1.44px",
+        "columns": "none"
+      },
+      "hero": {
+        "width": 375,
+        "height": 1324,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "375px"
+      },
+      "grid": {
+        "width": 351,
+        "height": 1158,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "351px"
+      },
+      "visual": {
+        "width": 351,
+        "height": 176.7,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "none"
+      },
+      "search": {
+        "width": 351,
+        "height": 418.3,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "329px"
+      },
+      "webglReady": false
+    },
+    {
+      "viewport": 390,
+      "scrollWidth": 451,
+      "bodyScrollWidth": 451,
+      "height": 12004,
+      "horizontalPass": false,
+      "offenders": [
+        {
+          "tag": "DIV",
+          "id": "",
+          "cls": "",
+          "left": -60.9,
+          "right": 378,
+          "width": 438.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "H2",
+          "id": "",
+          "cls": "",
+          "left": -60.9,
+          "right": 378,
+          "width": 438.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "P",
+          "id": "",
+          "cls": "",
+          "left": -60.9,
+          "right": 378,
+          "width": 438.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "cls": "hp-ai-examples",
+          "left": -60.9,
+          "right": 378,
+          "width": 438.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "cls": "",
+          "left": -25,
+          "right": 178,
+          "width": 203,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "cls": "hp-chat",
+          "left": -60.9,
+          "right": 378,
+          "width": 438.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "cls": "hp-chat-head",
+          "left": -41.9,
+          "right": 359,
+          "width": 400.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "",
+          "left": -41.9,
+          "right": 60.9,
+          "width": 102.8,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "DIV",
+          "id": "ai-demo",
+          "cls": "hp-chat-body",
+          "left": -41.9,
+          "right": 359,
+          "width": 400.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "FORM",
+          "id": "ai-form",
+          "cls": "hp-chat-form",
+          "left": -41.9,
+          "right": 359,
+          "width": 400.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "cls": "",
+          "left": -41.9,
+          "right": 28,
+          "width": 69.9,
+          "position": "static",
+          "transform": "none"
+        }
+      ],
+      "sections": [
+        {
+          "id": "hero",
+          "cls": "hp-hero",
+          "height": 1282.2
+        },
+        {
+          "id": "categories",
+          "cls": "hp-section hp-cats",
+          "height": 549.2
+        },
+        {
+          "id": "listings",
+          "cls": "hp-section hp-listings",
+          "height": 602.9
+        },
+        {
+          "id": "cities",
+          "cls": "hp-section hp-cities",
+          "height": 549.2
+        },
+        {
+          "id": "solutions",
+          "cls": "hp-section hp-solutions",
+          "height": 1955.2
+        },
+        {
+          "id": "workflow",
+          "cls": "hp-section hp-workflow",
+          "height": 1073.1
+        },
+        {
+          "id": "assistant",
+          "cls": "hp-section hp-ai",
+          "height": 882.3
+        },
+        {
+          "id": "whatsapp",
+          "cls": "hp-section hp-whatsapp",
+          "height": 988.3
+        },
+        {
+          "id": "dashboard",
+          "cls": "hp-section hp-dashboard",
+          "height": 761.7
+        },
+        {
+          "id": "business",
+          "cls": "hp-section hp-business",
+          "height": 1092.3
+        },
+        {
+          "id": "why",
+          "cls": "hp-section hp-why",
+          "height": 536.5
+        },
+        {
+          "id": "faq",
+          "cls": "hp-section hp-faq",
+          "height": 363.3
+        },
+        {
+          "id": "contact",
+          "cls": "hp-final",
+          "height": 639.5
+        }
+      ],
+      "h1": {
+        "width": 366,
+        "height": 83.5,
+        "fontSize": "36px",
+        "lineHeight": "41.76px",
+        "letterSpacing": "-1.44px",
+        "columns": "none"
+      },
+      "hero": {
+        "width": 390,
+        "height": 1282.2,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "390px"
+      },
+      "grid": {
+        "width": 366,
+        "height": 1116.2,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "366px"
+      },
+      "visual": {
+        "width": 366,
+        "height": 176.7,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "none"
+      },
+      "search": {
+        "width": 366,
+        "height": 418.3,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "344px"
+      },
+      "webglReady": false
+    },
+    {
+      "viewport": 414,
+      "scrollWidth": 451,
+      "bodyScrollWidth": 451,
+      "height": 11899,
+      "horizontalPass": false,
+      "offenders": [
+        {
+          "tag": "DIV",
+          "id": "",
+          "cls": "",
+          "left": -36.9,
+          "right": 402,
+          "width": 438.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "H2",
+          "id": "",
+          "cls": "",
+          "left": -36.9,
+          "right": 402,
+          "width": 438.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "P",
+          "id": "",
+          "cls": "",
+          "left": -36.9,
+          "right": 402,
+          "width": 438.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "cls": "hp-ai-examples",
+          "left": -36.9,
+          "right": 402,
+          "width": 438.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "cls": "hp-chat",
+          "left": -36.9,
+          "right": 402,
+          "width": 438.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "cls": "hp-chat-head",
+          "left": -17.9,
+          "right": 383,
+          "width": 400.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "",
+          "left": -17.9,
+          "right": 84.9,
+          "width": 102.8,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "DIV",
+          "id": "ai-demo",
+          "cls": "hp-chat-body",
+          "left": -17.9,
+          "right": 383,
+          "width": 400.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "FORM",
+          "id": "ai-form",
+          "cls": "hp-chat-form",
+          "left": -17.9,
+          "right": 383,
+          "width": 400.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "cls": "",
+          "left": -17.9,
+          "right": 52,
+          "width": 69.9,
+          "position": "static",
+          "transform": "none"
+        }
+      ],
+      "sections": [
+        {
+          "id": "hero",
+          "cls": "hp-hero",
+          "height": 1282.2
+        },
+        {
+          "id": "categories",
+          "cls": "hp-section hp-cats",
+          "height": 549.2
+        },
+        {
+          "id": "listings",
+          "cls": "hp-section hp-listings",
+          "height": 602.9
+        },
+        {
+          "id": "cities",
+          "cls": "hp-section hp-cities",
+          "height": 549.2
+        },
+        {
+          "id": "solutions",
+          "cls": "hp-section hp-solutions",
+          "height": 1905.8
+        },
+        {
+          "id": "workflow",
+          "cls": "hp-section hp-workflow",
+          "height": 1073.1
+        },
+        {
+          "id": "assistant",
+          "cls": "hp-section hp-ai",
+          "height": 882.3
+        },
+        {
+          "id": "whatsapp",
+          "cls": "hp-section hp-whatsapp",
+          "height": 988.3
+        },
+        {
+          "id": "dashboard",
+          "cls": "hp-section hp-dashboard",
+          "height": 761.7
+        },
+        {
+          "id": "business",
+          "cls": "hp-section hp-business",
+          "height": 1092.3
+        },
+        {
+          "id": "why",
+          "cls": "hp-section hp-why",
+          "height": 480.3
+        },
+        {
+          "id": "faq",
+          "cls": "hp-section hp-faq",
+          "height": 363.3
+        },
+        {
+          "id": "contact",
+          "cls": "hp-final",
+          "height": 639.5
+        }
+      ],
+      "h1": {
+        "width": 390,
+        "height": 83.5,
+        "fontSize": "36px",
+        "lineHeight": "41.76px",
+        "letterSpacing": "-1.44px",
+        "columns": "none"
+      },
+      "hero": {
+        "width": 414,
+        "height": 1282.2,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "414px"
+      },
+      "grid": {
+        "width": 390,
+        "height": 1116.2,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "390px"
+      },
+      "visual": {
+        "width": 390,
+        "height": 176.7,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "none"
+      },
+      "search": {
+        "width": 390,
+        "height": 418.3,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "368px"
+      },
+      "webglReady": false
+    },
+    {
+      "viewport": 430,
+      "scrollWidth": 451,
+      "bodyScrollWidth": 451,
+      "height": 11844,
+      "horizontalPass": false,
+      "offenders": [
+        {
+          "tag": "DIV",
+          "id": "",
+          "cls": "",
+          "left": -20.9,
+          "right": 418,
+          "width": 438.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "H2",
+          "id": "",
+          "cls": "",
+          "left": -20.9,
+          "right": 418,
+          "width": 438.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "P",
+          "id": "",
+          "cls": "",
+          "left": -20.9,
+          "right": 418,
+          "width": 438.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "cls": "hp-ai-examples",
+          "left": -20.9,
+          "right": 418,
+          "width": 438.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "cls": "hp-chat",
+          "left": -20.9,
+          "right": 418,
+          "width": 438.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "cls": "hp-chat-head",
+          "left": -1.9,
+          "right": 399,
+          "width": 400.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "",
+          "left": -1.9,
+          "right": 100.9,
+          "width": 102.8,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "DIV",
+          "id": "ai-demo",
+          "cls": "hp-chat-body",
+          "left": -1.9,
+          "right": 399,
+          "width": 400.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "FORM",
+          "id": "ai-form",
+          "cls": "hp-chat-form",
+          "left": -1.9,
+          "right": 399,
+          "width": 400.9,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "cls": "",
+          "left": -1.9,
+          "right": 68,
+          "width": 69.9,
+          "position": "static",
+          "transform": "none"
+        }
+      ],
+      "sections": [
+        {
+          "id": "hero",
+          "cls": "hp-hero",
+          "height": 1282.2
+        },
+        {
+          "id": "categories",
+          "cls": "hp-section hp-cats",
+          "height": 549.2
+        },
+        {
+          "id": "listings",
+          "cls": "hp-section hp-listings",
+          "height": 602.9
+        },
+        {
+          "id": "cities",
+          "cls": "hp-section hp-cities",
+          "height": 549.2
+        },
+        {
+          "id": "solutions",
+          "cls": "hp-section hp-solutions",
+          "height": 1881.1
+        },
+        {
+          "id": "workflow",
+          "cls": "hp-section hp-workflow",
+          "height": 1073.1
+        },
+        {
+          "id": "assistant",
+          "cls": "hp-section hp-ai",
+          "height": 882.3
+        },
+        {
+          "id": "whatsapp",
+          "cls": "hp-section hp-whatsapp",
+          "height": 958.3
+        },
+        {
+          "id": "dashboard",
+          "cls": "hp-section hp-dashboard",
+          "height": 761.7
+        },
+        {
+          "id": "business",
+          "cls": "hp-section hp-business",
+          "height": 1092.3
+        },
+        {
+          "id": "why",
+          "cls": "hp-section hp-why",
+          "height": 480.3
+        },
+        {
+          "id": "faq",
+          "cls": "hp-section hp-faq",
+          "height": 363.3
+        },
+        {
+          "id": "contact",
+          "cls": "hp-final",
+          "height": 639.5
+        }
+      ],
+      "h1": {
+        "width": 406,
+        "height": 83.5,
+        "fontSize": "36px",
+        "lineHeight": "41.76px",
+        "letterSpacing": "-1.44px",
+        "columns": "none"
+      },
+      "hero": {
+        "width": 430,
+        "height": 1282.2,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "430px"
+      },
+      "grid": {
+        "width": 406,
+        "height": 1116.2,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "406px"
+      },
+      "visual": {
+        "width": 406,
+        "height": 176.7,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "none"
+      },
+      "search": {
+        "width": 406,
+        "height": 418.3,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "384px"
+      },
+      "webglReady": false
+    },
+    {
+      "viewport": 480,
+      "scrollWidth": 480,
+      "bodyScrollWidth": 480,
+      "height": 11528,
+      "horizontalPass": true,
+      "offenders": [],
+      "sections": [
+        {
+          "id": "hero",
+          "cls": "hp-hero",
+          "height": 1304.2
+        },
+        {
+          "id": "categories",
+          "cls": "hp-section hp-cats",
+          "height": 549.2
+        },
+        {
+          "id": "listings",
+          "cls": "hp-section hp-listings",
+          "height": 602.9
+        },
+        {
+          "id": "cities",
+          "cls": "hp-section hp-cities",
+          "height": 521.4
+        },
+        {
+          "id": "solutions",
+          "cls": "hp-section hp-solutions",
+          "height": 1856.4
+        },
+        {
+          "id": "workflow",
+          "cls": "hp-section hp-workflow",
+          "height": 766.9
+        },
+        {
+          "id": "assistant",
+          "cls": "hp-section hp-ai",
+          "height": 862.5
+        },
+        {
+          "id": "whatsapp",
+          "cls": "hp-section hp-whatsapp",
+          "height": 998.3
+        },
+        {
+          "id": "dashboard",
+          "cls": "hp-section hp-dashboard",
+          "height": 761.7
+        },
+        {
+          "id": "business",
+          "cls": "hp-section hp-business",
+          "height": 1092.3
+        },
+        {
+          "id": "why",
+          "cls": "hp-section hp-why",
+          "height": 480.3
+        },
+        {
+          "id": "faq",
+          "cls": "hp-section hp-faq",
+          "height": 363.3
+        },
+        {
+          "id": "contact",
+          "cls": "hp-final",
+          "height": 639.5
+        }
+      ],
+      "h1": {
+        "width": 450,
+        "height": 97.4,
+        "fontSize": "42px",
+        "lineHeight": "48.72px",
+        "letterSpacing": "-1.68px",
+        "columns": "none"
+      },
+      "hero": {
+        "width": 480,
+        "height": 1304.2,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "480px"
+      },
+      "grid": {
+        "width": 450,
+        "height": 1138.2,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "450px"
+      },
+      "visual": {
+        "width": 450,
+        "height": 176.7,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "none"
+      },
+      "search": {
+        "width": 450,
+        "height": 426.3,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "420px"
+      },
+      "webglReady": false
+    },
+    {
+      "viewport": 768,
+      "scrollWidth": 771,
+      "bodyScrollWidth": 771,
+      "height": 10596,
+      "horizontalPass": false,
+      "offenders": [
+        {
+          "tag": "DIV",
+          "id": "",
+          "cls": "hp-monitor",
+          "left": -2.9,
+          "right": 733.3,
+          "width": 736.2,
+          "position": "static",
+          "transform": "matrix3d(0.990268, 0.0193692, -0.137819, 0.000137819, 0, 0.990268, 0.139173, -0.000139173, 0.139173, -0.137819, 0.980631, -0.000980631, 0, 0, 0, 1)"
+        }
+      ],
+      "sections": [
+        {
+          "id": "hero",
+          "cls": "hp-hero",
+          "height": 1319.7
+        },
+        {
+          "id": "categories",
+          "cls": "hp-section hp-cats",
+          "height": 602.8
+        },
+        {
+          "id": "listings",
+          "cls": "hp-section hp-listings",
+          "height": 545.9
+        },
+        {
+          "id": "cities",
+          "cls": "hp-section hp-cities",
+          "height": 644.3
+        },
+        {
+          "id": "solutions",
+          "cls": "hp-section hp-solutions",
+          "height": 1355
+        },
+        {
+          "id": "workflow",
+          "cls": "hp-section hp-workflow",
+          "height": 583.3
+        },
+        {
+          "id": "assistant",
+          "cls": "hp-section hp-ai",
+          "height": 923.7
+        },
+        {
+          "id": "whatsapp",
+          "cls": "hp-section hp-whatsapp",
+          "height": 1079.1
+        },
+        {
+          "id": "dashboard",
+          "cls": "hp-section hp-dashboard",
+          "height": 802.5
+        },
+        {
+          "id": "business",
+          "cls": "hp-section hp-business",
+          "height": 728
+        },
+        {
+          "id": "why",
+          "cls": "hp-section hp-why",
+          "height": 424.5
+        },
+        {
+          "id": "faq",
+          "cls": "hp-section hp-faq",
+          "height": 424.2
+        },
+        {
+          "id": "contact",
+          "cls": "hp-final",
+          "height": 575.8
+        }
+      ],
+      "h1": {
+        "width": 720,
+        "height": 106.9,
+        "fontSize": "46.08px",
+        "lineHeight": "53.4528px",
+        "letterSpacing": "-1.8432px",
+        "columns": "none"
+      },
+      "hero": {
+        "width": 768,
+        "height": 1319.7,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "768px"
+      },
+      "grid": {
+        "width": 720,
+        "height": 1127.7,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "720px"
+      },
+      "visual": {
+        "width": 720,
+        "height": 430,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "none"
+      },
+      "search": {
+        "width": 720,
+        "height": 276.6,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "300px 168px 192px 0px"
+      },
+      "webglReady": false
+    },
+    {
+      "viewport": 1024,
+      "scrollWidth": 1047,
+      "bodyScrollWidth": 1047,
+      "height": 10578,
+      "horizontalPass": false,
+      "offenders": [
+        {
+          "tag": "DIV",
+          "id": "",
+          "cls": "hp-monitor",
+          "left": -22.7,
+          "right": 977.5,
+          "width": 1000.2,
+          "position": "static",
+          "transform": "matrix3d(0.990268, 0.0193692, -0.137819, 0.000137819, 0, 0.990268, 0.139173, -0.000139173, 0.139173, -0.137819, 0.980631, -0.000980631, 0, 0, 0, 1)"
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "cls": "hp-monitor-body",
+          "left": -2.6,
+          "right": 962.1,
+          "width": 964.7,
+          "position": "static",
+          "transform": "none"
+        },
+        {
+          "tag": "SMALL",
+          "id": "",
+          "cls": "",
+          "left": -5.2,
+          "right": 964.1,
+          "width": 969.3,
+          "position": "static",
+          "transform": "none"
+        }
+      ],
+      "sections": [
+        {
+          "id": "hero",
+          "cls": "hp-hero",
+          "height": 1355.4
+        },
+        {
+          "id": "categories",
+          "cls": "hp-section hp-cats",
+          "height": 644.3
+        },
+        {
+          "id": "listings",
+          "cls": "hp-section hp-listings",
+          "height": 559.7
+        },
+        {
+          "id": "cities",
+          "cls": "hp-section hp-cities",
+          "height": 671.8
+        },
+        {
+          "id": "solutions",
+          "cls": "hp-section hp-solutions",
+          "height": 1368.8
+        },
+        {
+          "id": "workflow",
+          "cls": "hp-section hp-workflow",
+          "height": 597.1
+        },
+        {
+          "id": "assistant",
+          "cls": "hp-section hp-ai",
+          "height": 849.8
+        },
+        {
+          "id": "whatsapp",
+          "cls": "hp-section hp-whatsapp",
+          "height": 1065
+        },
+        {
+          "id": "dashboard",
+          "cls": "hp-section hp-dashboard",
+          "height": 818.3
+        },
+        {
+          "id": "business",
+          "cls": "hp-section hp-business",
+          "height": 741.8
+        },
+        {
+          "id": "why",
+          "cls": "hp-section hp-why",
+          "height": 427.7
+        },
+        {
+          "id": "faq",
+          "cls": "hp-section hp-faq",
+          "height": 438
+        },
+        {
+          "id": "contact",
+          "cls": "hp-final",
+          "height": 635.3
+        }
+      ],
+      "h1": {
+        "width": 976,
+        "height": 142.5,
+        "fontSize": "61.44px",
+        "lineHeight": "71.2704px",
+        "letterSpacing": "-2.4576px",
+        "columns": "none"
+      },
+      "hero": {
+        "width": 1024,
+        "height": 1355.4,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "1024px"
+      },
+      "grid": {
+        "width": 976,
+        "height": 1163.4,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "976px"
+      },
+      "visual": {
+        "width": 976,
+        "height": 430,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "none"
+      },
+      "search": {
+        "width": 976,
+        "height": 276.6,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "416.359px 233.156px 266.484px 0px"
+      },
+      "webglReady": false
+    },
+    {
+      "viewport": 1280,
+      "scrollWidth": 1280,
+      "bodyScrollWidth": 1280,
+      "height": 9640,
+      "horizontalPass": true,
+      "offenders": [],
+      "sections": [
+        {
+          "id": "hero",
+          "cls": "hp-hero",
+          "height": 994.1
+        },
+        {
+          "id": "categories",
+          "cls": "hp-section hp-cats",
+          "height": 754.9
+        },
+        {
+          "id": "listings",
+          "cls": "hp-section hp-listings",
+          "height": 573.5
+        },
+        {
+          "id": "cities",
+          "cls": "hp-section hp-cities",
+          "height": 893.1
+        },
+        {
+          "id": "solutions",
+          "cls": "hp-section hp-solutions",
+          "height": 970.6
+        },
+        {
+          "id": "workflow",
+          "cls": "hp-section hp-workflow",
+          "height": 508.9
+        },
+        {
+          "id": "assistant",
+          "cls": "hp-section hp-ai",
+          "height": 580.8
+        },
+        {
+          "id": "whatsapp",
+          "cls": "hp-section hp-whatsapp",
+          "height": 812
+        },
+        {
+          "id": "dashboard",
+          "cls": "hp-section hp-dashboard",
+          "height": 609.1
+        },
+        {
+          "id": "business",
+          "cls": "hp-section hp-business",
+          "height": 596.1
+        },
+        {
+          "id": "why",
+          "cls": "hp-section hp-why",
+          "height": 804.1
+        },
+        {
+          "id": "faq",
+          "cls": "hp-section hp-faq",
+          "height": 451.9
+        },
+        {
+          "id": "contact",
+          "cls": "hp-final",
+          "height": 685.5
+        }
+      ],
+      "h1": {
+        "width": 598.7,
+        "height": 267.2,
+        "fontSize": "76.8px",
+        "lineHeight": "89.088px",
+        "letterSpacing": "-3.072px",
+        "columns": "none"
+      },
+      "hero": {
+        "width": 1280,
+        "height": 994.1,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "1280px"
+      },
+      "grid": {
+        "width": 1230,
+        "height": 802.1,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "598.734px 575.266px"
+      },
+      "visual": {
+        "width": 575.3,
+        "height": 560,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "none"
+      },
+      "search": {
+        "width": 598.7,
+        "height": 276.6,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "244.875px 137.125px 156.734px 0px"
+      },
+      "webglReady": false
+    },
+    {
+      "viewport": 1440,
+      "scrollWidth": 1440,
+      "bodyScrollWidth": 1440,
+      "height": 9613,
+      "horizontalPass": true,
+      "offenders": [],
+      "sections": [
+        {
+          "id": "hero",
+          "cls": "hp-hero",
+          "height": 1026.1
+        },
+        {
+          "id": "categories",
+          "cls": "hp-section hp-cats",
+          "height": 759.2
+        },
+        {
+          "id": "listings",
+          "cls": "hp-section hp-listings",
+          "height": 574.6
+        },
+        {
+          "id": "cities",
+          "cls": "hp-section hp-cities",
+          "height": 899.6
+        },
+        {
+          "id": "solutions",
+          "cls": "hp-section hp-solutions",
+          "height": 971.7
+        },
+        {
+          "id": "workflow",
+          "cls": "hp-section hp-workflow",
+          "height": 510
+        },
+        {
+          "id": "assistant",
+          "cls": "hp-section hp-ai",
+          "height": 580.8
+        },
+        {
+          "id": "whatsapp",
+          "cls": "hp-section hp-whatsapp",
+          "height": 812
+        },
+        {
+          "id": "dashboard",
+          "cls": "hp-section hp-dashboard",
+          "height": 609.1
+        },
+        {
+          "id": "business",
+          "cls": "hp-section hp-business",
+          "height": 597.2
+        },
+        {
+          "id": "why",
+          "cls": "hp-section hp-why",
+          "height": 729.7
+        },
+        {
+          "id": "faq",
+          "cls": "hp-section hp-faq",
+          "height": 452.9
+        },
+        {
+          "id": "contact",
+          "cls": "hp-final",
+          "height": 685.5
+        }
+      ],
+      "h1": {
+        "width": 598.7,
+        "height": 299.3,
+        "fontSize": "86px",
+        "lineHeight": "99.76px",
+        "letterSpacing": "-3.44px",
+        "columns": "none"
+      },
+      "hero": {
+        "width": 1440,
+        "height": 1026.1,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "1440px"
+      },
+      "grid": {
+        "width": 1230,
+        "height": 834.1,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "598.734px 575.266px"
+      },
+      "visual": {
+        "width": 575.3,
+        "height": 560,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "none"
+      },
+      "search": {
+        "width": 598.7,
+        "height": 276.6,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "244.875px 137.125px 156.734px 0px"
+      },
+      "webglReady": false
+    },
+    {
+      "viewport": 1920,
+      "scrollWidth": 1920,
+      "bodyScrollWidth": 1920,
+      "height": 9244,
+      "horizontalPass": true,
+      "offenders": [],
+      "sections": [
+        {
+          "id": "hero",
+          "cls": "hp-hero",
+          "height": 1026.1
+        },
+        {
+          "id": "categories",
+          "cls": "hp-section hp-cats",
+          "height": 591.1
+        },
+        {
+          "id": "listings",
+          "cls": "hp-section hp-listings",
+          "height": 574.6
+        },
+        {
+          "id": "cities",
+          "cls": "hp-section hp-cities",
+          "height": 801.6
+        },
+        {
+          "id": "solutions",
+          "cls": "hp-section hp-solutions",
+          "height": 971.7
+        },
+        {
+          "id": "workflow",
+          "cls": "hp-section hp-workflow",
+          "height": 510
+        },
+        {
+          "id": "assistant",
+          "cls": "hp-section hp-ai",
+          "height": 580.8
+        },
+        {
+          "id": "whatsapp",
+          "cls": "hp-section hp-whatsapp",
+          "height": 812
+        },
+        {
+          "id": "dashboard",
+          "cls": "hp-section hp-dashboard",
+          "height": 609.1
+        },
+        {
+          "id": "business",
+          "cls": "hp-section hp-business",
+          "height": 597.2
+        },
+        {
+          "id": "why",
+          "cls": "hp-section hp-why",
+          "height": 626.8
+        },
+        {
+          "id": "faq",
+          "cls": "hp-section hp-faq",
+          "height": 452.9
+        },
+        {
+          "id": "contact",
+          "cls": "hp-final",
+          "height": 685.5
+        }
+      ],
+      "h1": {
+        "width": 598.7,
+        "height": 299.3,
+        "fontSize": "86px",
+        "lineHeight": "99.76px",
+        "letterSpacing": "-3.44px",
+        "columns": "none"
+      },
+      "hero": {
+        "width": 1920,
+        "height": 1026.1,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "1920px"
+      },
+      "grid": {
+        "width": 1230,
+        "height": 834.1,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "598.734px 575.266px"
+      },
+      "visual": {
+        "width": 575.3,
+        "height": 560,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "none"
+      },
+      "search": {
+        "width": 598.7,
+        "height": 276.6,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "244.875px 137.125px 156.734px 0px"
+      },
+      "webglReady": false
+    },
+    {
+      "viewport": 2560,
+      "scrollWidth": 2560,
+      "bodyScrollWidth": 2560,
+      "height": 9001,
+      "horizontalPass": true,
+      "offenders": [],
+      "sections": [
+        {
+          "id": "hero",
+          "cls": "hp-hero",
+          "height": 1026.1
+        },
+        {
+          "id": "categories",
+          "cls": "hp-section hp-cats",
+          "height": 591.1
+        },
+        {
+          "id": "listings",
+          "cls": "hp-section hp-listings",
+          "height": 574.6
+        },
+        {
+          "id": "cities",
+          "cls": "hp-section hp-cities",
+          "height": 661.3
+        },
+        {
+          "id": "solutions",
+          "cls": "hp-section hp-solutions",
+          "height": 971.7
+        },
+        {
+          "id": "workflow",
+          "cls": "hp-section hp-workflow",
+          "height": 510
+        },
+        {
+          "id": "assistant",
+          "cls": "hp-section hp-ai",
+          "height": 580.8
+        },
+        {
+          "id": "whatsapp",
+          "cls": "hp-section hp-whatsapp",
+          "height": 812
+        },
+        {
+          "id": "dashboard",
+          "cls": "hp-section hp-dashboard",
+          "height": 609.1
+        },
+        {
+          "id": "business",
+          "cls": "hp-section hp-business",
+          "height": 597.2
+        },
+        {
+          "id": "why",
+          "cls": "hp-section hp-why",
+          "height": 523.9
+        },
+        {
+          "id": "faq",
+          "cls": "hp-section hp-faq",
+          "height": 452.9
+        },
+        {
+          "id": "contact",
+          "cls": "hp-final",
+          "height": 685.5
+        }
+      ],
+      "h1": {
+        "width": 598.7,
+        "height": 299.3,
+        "fontSize": "86px",
+        "lineHeight": "99.76px",
+        "letterSpacing": "-3.44px",
+        "columns": "none"
+      },
+      "hero": {
+        "width": 2560,
+        "height": 1026.1,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "2560px"
+      },
+      "grid": {
+        "width": 1230,
+        "height": 834.1,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "598.734px 575.266px"
+      },
+      "visual": {
+        "width": 575.3,
+        "height": 560,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "none"
+      },
+      "search": {
+        "width": 598.7,
+        "height": 276.6,
+        "fontSize": "15px",
+        "lineHeight": "27.75px",
+        "letterSpacing": "normal",
+        "columns": "244.875px 137.125px 156.734px 0px"
+      },
+      "webglReady": false
+    }
+  ],
+  "consoleErrors": [],
+  "failedRequests": [],
+  "perf": {
+    "navigation": [
+      {
+        "domContentLoaded": 225.80000000004657,
+        "load": 231.69999999995343,
+        "transferSize": 23278
+      }
+    ],
+    "resources": 16,
+    "transferSize": 779592
+  }
+}

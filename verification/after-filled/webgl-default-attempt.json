@@ -1,0 +1,13 @@
+{
+  "state": "fallback",
+  "ready": false,
+  "canvas": {
+    "width": 300,
+    "height": 150,
+    "display": "none"
+  },
+  "fallbackDisplay": "grid",
+  "overflow": true,
+  "errors": [],
+  "failedRequests": []
+}

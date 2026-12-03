@@ -1,0 +1,13 @@
+{
+  "state": "ready",
+  "ready": true,
+  "canvas": {
+    "width": 567,
+    "height": 410,
+    "display": "block"
+  },
+  "fallbackDisplay": "none",
+  "overflow": true,
+  "errors": [],
+  "failedRequests": []
+}
