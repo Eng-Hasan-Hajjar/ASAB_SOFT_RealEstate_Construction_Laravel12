@@ -13,10 +13,16 @@ class PublicPropertyController extends Controller {
   ->withCount(['units as live_units_count'=>fn($q)=>$q->where('is_listed',true)->occupancy('available')])
   ->withMin(['units as lowest_rent'=>fn($q)=>$q->where('is_listed',true)->occupancy('available')->whereIn('listing_type',['rent','both'])],'monthly_rent')
   ->withMin(['units as lowest_sale'=>fn($q)=>$q->where('is_listed',true)->occupancy('available')->whereIn('listing_type',['sale','both'])->whereNotNull('sale_price')],'sale_price');}
+ /** Publicly listable units only — the exact same publication gate used by the marketplace pages. */
+ private function publicUnits(){return Unit::query()->where('is_listed',true)->occupancy('available')
+  ->whereHas('property',fn($p)=>$p->where('is_published',true)->where('status','active')
+   ->whereHas('company',fn($c)=>$c->where('is_active',true)));}
  public function home(){
   $latest=$this->cardData($this->visible()->orderByDesc('is_featured')->latest('published_at'))->limit(6)->get();
-  $metrics=['listings'=>$this->visible()->count(),'cities'=>$this->visible()->distinct('city')->count('city')];
-  return view('public.home',compact('latest','metrics'));
+  $metrics=['listings'=>$this->visible()->count(),'units'=>$this->publicUnits()->count(),'cities'=>$this->visible()->distinct('city')->count('city'),'countries'=>$this->visible()->distinct('country_code')->count('country_code')];
+  $cities=$this->visible()->whereNotNull('city')->select('city','country_code',DB::raw('COUNT(*) as properties_count'))->groupBy('city','country_code')->orderByDesc('properties_count')->limit(8)->get();
+  $unitTypes=$this->publicUnits()->select('type',DB::raw('COUNT(*) as units_count'))->groupBy('type')->pluck('units_count','type');
+  return view('public.home',compact('latest','metrics','cities','unitTypes'));
  }
  public function index(Request $request){
   $filters=$request->validate([
