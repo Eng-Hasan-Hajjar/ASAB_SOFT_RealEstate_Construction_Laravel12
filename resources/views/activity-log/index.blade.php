@@ -23,7 +23,7 @@
       </select>
     </div>
     <div class="field"><label>المستخدم</label>
-      <select name="user_id"><option value="">الكل</option>
+      <select name="user_id" data-searchable><option value="">الكل</option>
         @foreach($users as $user)<option value="{{ $user->id }}" @selected((string)($data['user_id'] ?? '') === (string)$user->id)>{{ $user->name }}</option>@endforeach
       </select>
     </div>

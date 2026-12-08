@@ -14,7 +14,7 @@
 @if($field['type']==='textarea')
 <textarea id="{{ $name }}" name="{{ $name }}" rows="4" data-review-field data-label="{{ $field['label'] }}" @if($item) data-original="{{ $original }}" @endif {{ ($field['required']??false)?'required':'' }}>{{ $val }}</textarea>
 @elseif(in_array($field['type'],['select','relation'],true))
-<select id="{{ $name }}" name="{{ $name }}" data-review-field data-label="{{ $field['label'] }}" @if($item) data-original="{{ $original }}" @endif {{ ($field['required']??false)?'required':'' }}>
+<select id="{{ $name }}" name="{{ $name }}" data-review-field data-label="{{ $field['label'] }}" @if($item) data-original="{{ $original }}" @endif {{ ($field['required']??false)?'required':'' }} @if($field['type']==='relation') data-searchable @endif>
 <option value="">— اختر —</option>
 @foreach(($field['type']==='select'?$field['options']:$options[$name]) as $key=>$label)
 <option value="{{ $key }}" @selected((string)$val===(string)$key)>{{ $label }}</option>

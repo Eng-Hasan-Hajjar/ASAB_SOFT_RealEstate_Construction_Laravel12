@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Auth;
 class Audit {
  // Never written to the audit trail, regardless of what the caller passes in.
  private const SENSITIVE_KEYS=['password','remember_token','token','secret','api_key','_token'];
- public static function record(string $action,string $entity,int $id,string $summary,?int $companyId=null,?array $old=null,?array $new=null):void {
+ public static function record(string $action,string $entity,?int $id,string $summary,?int $companyId=null,?array $old=null,?array $new=null):void {
   ActivityLog::create([
    'company_id'=>$companyId??Workspace::companyId(),
    'user_id'=>Auth::id(),

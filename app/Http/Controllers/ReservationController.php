@@ -8,10 +8,19 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 class ReservationController extends CompanyBaseController {
  private function canWrite():void{abort_unless(in_array($this->role(),['company_admin','manager','agent'],true),403);}
- public function index(){
-  $c=$this->companyId();$reservations=Reservation::where('company_id',$c)->with(['unit.property','contact'])->latest('id')->paginate(15);
+ public function index(Request $request){
+  $c=$this->companyId();$f=$request->validate(['view'=>['nullable',Rule::in(['upcoming','in_house','departing'])]]);$today=today()->toDateString();
+  $q=Reservation::where('company_id',$c)->with(['unit.property','contact']);
+  // V11-F22: short-stay views — future bookings, guests in house, departures today.
+  match($f['view']??null){
+   'upcoming'=>$q->whereIn('status',['pending','confirmed'])->whereDate('check_in','>',$today)->reorder()->orderBy('check_in'),
+   'in_house'=>$q->where('status','confirmed')->whereNotNull('checked_in_at')->whereNull('checked_out_at'),
+   'departing'=>$q->where('status','confirmed')->whereDate('check_out',$today),
+   default=>$q->latest('id'),
+  };
+  $reservations=$q->paginate(15)->withQueryString();$view=$f['view']??null;
   $units=Unit::where('company_id',$c)->with('property')->orderBy('code')->get();$contacts=Contact::where('company_id',$c)->orderBy('name')->get();
-  return view('reservations.index',compact('reservations','units','contacts'));
+  return view('reservations.index',compact('reservations','units','contacts','view'));
  }
  public function store(Request $request){
   $this->canWrite();$c=$this->companyId();$data=$request->validate([
@@ -45,5 +54,26 @@ class ReservationController extends CompanyBaseController {
    if($data['status']==='confirmed')$this->assertNoConflict($c,$unit->id,$record->check_in->format('Y-m-d'),$record->check_out->format('Y-m-d'),$record->id);
    $record->update(['status'=>$data['status']]);
   });Audit::record('updated','reservations',$reservation,'تغيير حالة حجز');return back()->with('success','تم تحديث حالة الحجز.');
+ }
+ /** V11-F22: guest arrival. Only a confirmed booking whose stay has started can be checked in. */
+ public function checkIn(int $reservation){
+  $this->canWrite();$c=$this->companyId();
+  DB::transaction(function()use($c,$reservation){
+   $r=Reservation::where('company_id',$c)->lockForUpdate()->findOrFail($reservation);
+   if($r->status!=='confirmed'||$r->checked_in_at)throw ValidationException::withMessages(['status'=>'يمكن تسجيل دخول حجز مؤكد لم يُسجل دخوله بعد.']);
+   if($r->check_in->format('Y-m-d')>today()->toDateString())throw ValidationException::withMessages(['status'=>'لم يحن موعد الدخول ('.$r->check_in->format('Y-m-d').').']);
+   $r->update(['checked_in_at'=>now()]);
+  });Audit::record('updated','reservations',$reservation,'تسجيل دخول نزيل');return back()->with('success','تم تسجيل الدخول.');
+ }
+ /** V11-F22: guest departure. An early check-out shortens the stay so the unit is free again from today. */
+ public function checkOut(int $reservation){
+  $this->canWrite();$c=$this->companyId();
+  DB::transaction(function()use($c,$reservation){
+   $r=Reservation::where('company_id',$c)->lockForUpdate()->findOrFail($reservation);
+   if($r->status!=='confirmed'||!$r->checked_in_at||$r->checked_out_at)throw ValidationException::withMessages(['status'=>'يمكن تسجيل خروج نزيل سُجل دخوله فقط.']);
+   $today=today()->toDateString();$update=['checked_out_at'=>now(),'status'=>'completed'];
+   if($r->check_out->format('Y-m-d')>$today && $today>$r->check_in->format('Y-m-d'))$update['check_out']=$today;
+   $r->update($update);
+  });Audit::record('updated','reservations',$reservation,'تسجيل خروج نزيل');return back()->with('success','تم تسجيل الخروج.');
  }
 }

@@ -28,7 +28,7 @@ return [
  'tickets'=>['title'=>'طلبات الصيانة','singular'=>'طلب صيانة','model'=>App\Models\MaintenanceTicket::class,'icon'=>'wrench','description'=>'متابعة البلاغات والتكليفات والمواعيد','fields'=>[
   'title'=>$t('عنوان البلاغ',true),'property_id'=>$r('العقار','properties',true),'unit_id'=>$r('الوحدة','units'),'contact_id'=>$r('مقدم الطلب','contacts'),
   'assigned_to'=>$r('الموظف المسؤول','users'),'priority'=>$s('الأولوية',['low'=>'منخفضة','medium'=>'متوسطة','high'=>'عالية','urgent'=>'عاجلة']),
-  'status'=>$s('الحالة',['open'=>'مفتوح','in_progress'=>'قيد التنفيذ','waiting'=>'بانتظار طرف آخر','resolved'=>'تم الحل','closed'=>'مغلق']),
+  'status'=>$s('الحالة',['open'=>'جديد','in_progress'=>'قيد المعالجة','waiting'=>'بانتظار طرف آخر','resolved'=>'مكتمل','closed'=>'مغلق']),
   'due_on'=>$d('تاريخ الاستحقاق'),'description'=>$a('تفاصيل البلاغ')],
   'columns'=>['title','property_id','priority','status','due_on']],
  'contractors'=>['title'=>'المقاولون والموردون','singular'=>'مقاول','model'=>App\Models\Contractor::class,'icon'=>'hardhat','description'=>'شركاء التنفيذ والموردون الفنيون','fields'=>[

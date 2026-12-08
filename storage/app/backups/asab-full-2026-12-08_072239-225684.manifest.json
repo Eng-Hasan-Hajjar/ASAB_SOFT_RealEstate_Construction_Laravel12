@@ -1,0 +1,12 @@
+{
+    "name": "asab-full-2026-12-08_072239-225684",
+    "file": "asab-full-2026-12-08_072239-225684.sql",
+    "kind": "full",
+    "company_id": null,
+    "created_at": "2026-12-08T07:22:41+03:00",
+    "created_by": null,
+    "status": "success",
+    "size": 32116350,
+    "sha256": "a8fa353804edfcca3bd894ab998602428ca47c5c2688674dd63571d479591cc3",
+    "encrypted": false
+}

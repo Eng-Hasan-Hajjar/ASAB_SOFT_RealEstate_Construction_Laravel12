@@ -17,7 +17,11 @@ class ModuleController extends CompanyBaseController {
   abort_unless(array_key_exists($module,ModuleRegistry::modulesForRole($this->role())),403);
   return $def;
  }
- private function writable(string $module):void {abort_unless(ModuleRegistry::canWrite($this->role(),$module),403,'دورك يسمح بالقراءة فقط في هذا القسم.');}
+ private function writable(string $module):void {
+  abort_unless(ModuleRegistry::canWrite($this->role(),$module),403,'دورك يسمح بالقراءة فقط في هذا القسم.');
+  // V11-F30/F37: a switched-off optional module keeps its history readable but accepts no changes.
+  abort_unless(ModuleRegistry::enabled($module),403,'هذه الوحدة معطلة في إعدادات الشركة. البيانات السابقة متاحة للقراءة فقط.');
+ }
  // Every list/find of properties or units goes through here, so a property-scoped employee
  // (see App\Support\PropertyAccess) gets a 404 — not a 403 — for anything outside their grants:
  // the record simply isn't in the query result, exactly like another company's data.
@@ -191,7 +195,7 @@ class ModuleController extends CompanyBaseController {
     $column=match($source){'units'=>'code',default=>'name'};
     $raw=$related?->{$column}??'غير متوفر';
    }elseif($field['type']==='select' && $raw!==null){
-    $raw=$field['options'][(string)$raw]??$raw;
+    $raw=$field['options'][(string)$raw]??(\App\Support\ReferenceLists::label($this->companyId(),$module.'.'.$fieldName,(string)$raw)??$raw);
    }elseif($field['type']==='money' && $raw!==null){
     $raw=\App\Support\Workspace::company()->money($raw);
    }elseif($fieldName==='identity_reference' && !in_array($this->role(),['company_admin','manager'],true)){
@@ -371,6 +375,7 @@ class ModuleController extends CompanyBaseController {
  }
  public function destroy(string $module,int $id){
   abort_unless(in_array($this->role(),['company_admin','manager'],true),403);
+  abort_unless(ModuleRegistry::enabled($module),403,'هذه الوحدة معطلة في إعدادات الشركة. البيانات السابقة متاحة للقراءة فقط.');
   $def=$this->definition($module);$item=$this->query($def)->findOrFail($id);
   // V10-F04: properties, units and contacts move to the recycle bin (soft delete) after
   // passing the central deletion policy; every other module keeps its previous behavior.

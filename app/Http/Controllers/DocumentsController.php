@@ -44,6 +44,7 @@ class DocumentsController extends CompanyBaseController
         $record = Payment::where('company_id', $companyId)
             ->with(['invoice.contact', 'invoice.lease.unit.property', 'ledgerEntry'])
             ->findOrFail($payment);
+        $this->assertPropertyVisible($record->invoice?->lease?->unit?->property_id); // V11-P3 privacy
         $lease = $record->invoice?->lease;
         $data = [
             'company' => \App\Support\Workspace::company(),
@@ -66,6 +67,7 @@ class DocumentsController extends CompanyBaseController
         $companyId = $this->companyId();
         $record = LedgerEntry::where('company_id', $companyId)->where('direction', 'out')
             ->with(['account', 'property', 'unit', 'contact'])->findOrFail($entry);
+        $this->assertPropertyVisible($record->property_id); // V11-P3 privacy
         $data = [
             'company' => \App\Support\Workspace::company(),
             'entry' => $record,
@@ -94,6 +96,11 @@ class DocumentsController extends CompanyBaseController
         $invoices = Invoice::where('company_id', $companyId)->where('contact_id', $record->id)
             ->whereBetween('issued_on', [$from, $to])
             ->with(['payments', 'lease.unit.property'])->orderBy('issued_on')->orderBy('id')->get();
+        // V11-P3 privacy: a property-scoped user sees only lines of granted properties, and nothing at all otherwise.
+        if (($ids = $this->restrictedPropertyIds()) !== null) {
+            $invoices = $invoices->filter(fn ($i) => in_array((int) $i->lease?->unit?->property_id, $ids, true))->values();
+            abort_if($invoices->isEmpty() && !Lease::where('company_id', $companyId)->where('contact_id', $record->id)->whereHas('unit', fn ($u) => $u->whereIn('property_id', $ids))->exists(), 404);
+        }
         $payments = Payment::where('company_id', $companyId)
             ->whereIn('invoice_id', $invoices->pluck('id'))
             ->whereBetween('paid_on', [$from, $to])->orderBy('paid_on')->orderBy('id')->get();
@@ -177,6 +184,7 @@ class DocumentsController extends CompanyBaseController
         $this->financeOnly();
         $companyId = $this->companyId();
         $record = Lease::where('company_id', $companyId)->with(['unit.property', 'contact'])->findOrFail($lease);
+        $this->assertPropertyVisible($record->unit?->property_id); // V11-P3 privacy
         $data = [
             'company' => \App\Support\Workspace::company(),
             'lease' => $record,
@@ -195,6 +203,7 @@ class DocumentsController extends CompanyBaseController
         $companyId = $this->companyId();
         $record = Invoice::where('company_id', $companyId)
             ->with(['contact', 'lease.unit.property', 'payments'])->findOrFail($invoice);
+        $this->assertPropertyVisible($record->lease?->unit?->property_id); // V11-P3 privacy
         $data = [
             'company' => \App\Support\Workspace::company(),
             'invoice' => $record,

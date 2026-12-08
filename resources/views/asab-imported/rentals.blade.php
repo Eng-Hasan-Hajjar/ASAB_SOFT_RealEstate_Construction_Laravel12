@@ -12,7 +12,7 @@
  <div class="ah-warning">يعرض السجل الفترات والمبالغ التاريخية. ظهور سند أو مبلغ هنا لا يعني ترحيله إلى الحسابات أو اعتماد الإشغال الحالي.</div>
  <div class="ah-panel">
   <form method="GET" action="{{ route('asab.history.rentals') }}" class="ah-filters">
-   <div><label for="ah_property">العقار</label><select id="ah_property" name="property"><option value="">جميع العقارات</option>
+   <div><label for="ah_property">العقار</label><select id="ah_property" name="property" data-searchable><option value="">جميع العقارات</option>
    @foreach($options as $id => $name)
    <option value="{{ $id }}" @selected(request('property') == $id)>{{ $name }}</option>
    @endforeach

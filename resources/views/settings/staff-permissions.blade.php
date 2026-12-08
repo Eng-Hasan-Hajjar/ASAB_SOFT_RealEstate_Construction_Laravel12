@@ -16,7 +16,7 @@
    <option value="agent" @selected($user->role==='agent')>موظف عمليات</option>
    <option value="accountant" @selected($user->role==='accountant')>محاسب</option>
    <option value="manager" @selected($user->role==='manager')>مدير</option>
-   <option value="company_admin" @selected($user->role==='company_admin')>مدير الشركة</option>
+   @if(\App\Support\Workspace::role()==='company_admin')<option value="company_admin" @selected($user->role==='company_admin')>مدير الشركة</option>@endif
   </select>
   @if($user->id===auth()->id())
    <input type="hidden" name="role" value="{{ $user->role }}">

@@ -39,6 +39,9 @@ class PublicMarketplaceTest extends TestCase {
  public function test_platform_owner_can_enter_and_leave_a_workspace():void {
   $company=$this->company('tenant1');$owner=User::create(['name'=>'Platform Owner','email'=>'platform@example.test','password'=>'LocalSecurePassword2026','role'=>'super_admin','is_active'=>true]);
   $this->actingAs($owner)->get('/dashboard')->assertForbidden();
+  // V11 Phase 3 (F77/F89): entering a customer workspace now needs the customer's approval.
+  $this->actingAs($owner)->post('/platform/companies/'.$company->id.'/enter')->assertForbidden();
+  \App\Models\SupportAccessGrant::create(['company_id'=>$company->id,'requested_by'=>$owner->id,'reason'=>'دعم فني لاختبار الدخول','scope'=>'full','duration_minutes'=>60,'status'=>'approved','decided_at'=>now(),'expires_at'=>now()->addHour()]);
   $this->actingAs($owner)->post('/platform/companies/'.$company->id.'/enter')->assertRedirect('/dashboard');
   $this->actingAs($owner)->get('/dashboard')->assertOk();
   $this->actingAs($owner)->get('/manage/properties/create')->assertOk();

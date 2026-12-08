@@ -29,6 +29,8 @@ class BillingController extends CompanyBaseController {
       'issued_on'=>now()->toDateString(),'due_on'=>$due->toDateString(),'period_end'=>$to->toDateString(),
       'amount'=>$lease->rent_amount,'status'=>'unpaid','origin'=>'monthly_generator','description'=>'استحقاق إيجار شهر '.$from->format('Y-m')]);
     if($model->wasRecentlyCreated)$generated++;
+    // V11-F24: keep the lease schedule in step — the installment of this period is now invoiced.
+    \App\Models\LeaseInstallment::where('lease_id',$lease->id)->where('status','scheduled')->whereDate('period_start',$from->toDateString())->update(['status'=>'invoiced','invoice_id'=>$model->id]);
    }
   });Audit::record('created','monthly_invoices',null,'توليد '.$generated.' استحقاق إيجار');
   return redirect()->route('billing.index',['month'=>$data['month']])->with('success','تم إنشاء '.$generated.' استحقاق جديد، مع تجاوز الفواتير الموجودة مسبقاً لهذا الشهر.');

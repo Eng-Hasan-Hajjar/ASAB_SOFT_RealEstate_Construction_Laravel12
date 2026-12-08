@@ -55,7 +55,8 @@
   <div class="doc-head">
    <div class="doc-brand">
     @php($logo=$company?->documentLogoPath() ?: public_path('assets/images/brand.svg'))
-    <img src="{{ ($pdfMode ?? false) ? $logo : asset('assets/images/brand.svg') }}" alt="">
+    {{-- V11-F35: the company's own logo (from Settings) on screen too, served privately. --}}
+    <img src="{{ ($pdfMode ?? false) ? $logo : ($company?->documentLogoPath() && auth()->check() ? route('settings.logo') : asset('assets/images/brand.svg')) }}" alt="">
     <div>
      <b style="font-size:17px;color:#0B2439">{{ $company->name ?? 'عصب سوفت' }}</b><br>
      <span style="font-size:11px;color:#66798c">ASAB SOFT · إدارة العقارات والمقاولات</span>
@@ -64,6 +65,10 @@
    <div class="doc-company">
     <b>{{ $company->name ?? '' }}</b>
     {{ $company?->city ? $company->city.' — ' : '' }}{{ $company?->country_code==='BH'?'مملكة البحرين':'المملكة العربية السعودية' }}<br>
+    @if($company?->address){{ $company->address }}<br>@endif
+    @if($company?->phone)<span dir="ltr">{{ $company->phone }}</span><br>@endif
+    @if($company?->tax_number)الرقم الضريبي: <span dir="ltr">{{ $company->tax_number }}</span><br>@endif
+    @if($company?->commercial_register)السجل التجاري: <span dir="ltr">{{ $company->commercial_register }}</span><br>@endif
     العملة: {{ $company?->currency }} · تاريخ الإصدار: {{ now()->toDateString() }}
    </div>
   </div>
@@ -71,6 +76,7 @@
   <div class="doc-number">@yield('doc-number')</div>
   @yield('doc-body')
   <div class="doc-foot">
+   @if($company?->document_footer){{ $company->document_footer }}<br>@endif
    مستند صادر إلكترونياً من منصة عصب سوفت — {{ $company->name ?? '' }} · أُنشئ في {{ now()->format('Y-m-d H:i') }}
    @unless($pdfMode ?? false)<br>للطباعة الورقية استخدم زر «طباعة» أعلاه؛ إعادة الطباعة لا تُنشئ قيوداً أو سندات جديدة.@endunless
   </div>

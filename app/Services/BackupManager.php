@@ -41,6 +41,7 @@ final class BackupManager
                 'sqlite' => $this->dumpSqlite($connection, $file),
                 default => throw new \RuntimeException('نسخ احتياطي آلي غير مدعوم لهذا المحرك: '.$driver),
             };
+            $file = $this->encryptIfConfigured($file);
             $info = $this->manifest($file, $name, 'full', null, 'success', $userId);
             $this->mirror($file);
         } catch (\Throwable $e) {
@@ -74,6 +75,7 @@ final class BackupManager
                 $payload['tables'][$tableName] = $rows->map(fn ($r) => (array) $r)->all();
             }
             file_put_contents($file, json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+            $file = $this->encryptIfConfigured($file);
             $info = $this->manifest($file, $name, 'company', $company->id, 'success', $userId);
         } catch (\Throwable $e) {
             report($e);
@@ -169,9 +171,20 @@ final class BackupManager
             'status' => $status,
             'size' => is_file($file) ? filesize($file) : 0,
             'sha256' => is_file($file) ? hash_file('sha256', $file) : null,
+            'encrypted' => str_ends_with($file, '.enc'),
         ];
         file_put_contents($this->path().'/'.$name.'.manifest.json', json_encode($info, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
         return $info;
+    }
+
+    /** V11-F86: replace the plaintext dump by its encrypted form when a backup key is configured. */
+    private function encryptIfConfigured(string $file): string
+    {
+        if (! BackupCrypto::enabled()) return $file;
+        $enc = $file.'.enc';
+        BackupCrypto::encryptFile($file, $enc);
+        @unlink($file);
+        return $enc;
     }
 
     /** Optional external mirroring (rclone/rsync/…) — configured on the server only. */

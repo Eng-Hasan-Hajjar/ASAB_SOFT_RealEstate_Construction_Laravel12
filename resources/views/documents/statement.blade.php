@@ -27,7 +27,7 @@
  <thead><tr><th>التاريخ</th><th>الفاتورة</th><th>الطريقة</th><th>المبلغ</th></tr></thead>
  <tbody>
  @foreach($payments as $p)
-  <tr><td>{{ $p->paid_on }}</td><td>{{ $invoices->firstWhere('id',$p->invoice_id)?->number ?? $p->invoice_id }}</td><td>{{ ['cash'=>'نقداً','transfer'=>'تحويل','cheque'=>'شيك','card'=>'بطاقة'][$p->method] ?? $p->method }}</td><td>{{ $company->money($p->amount) }}</td></tr>
+  <tr><td>{{ $p->paid_on }}</td><td>{{ $invoices->firstWhere('id',$p->invoice_id)?->number ?? $p->invoice_id }}</td><td>{{ \App\Support\PaymentMethods::label($company->id ?? null,$p->method) }}</td><td>{{ $company->money($p->amount) }}</td></tr>
  @endforeach
  </tbody>
 </table>

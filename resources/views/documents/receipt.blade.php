@@ -4,7 +4,7 @@
 @section('doc-body')
 <table class="doc-kv">
  <tr><td class="k">استلمنا من</td><td>{{ $contact?->name ?? '—' }}</td><td class="k">تاريخ الدفع</td><td>{{ $payment->paid_on }}</td></tr>
- <tr><td class="k">الفاتورة</td><td>{{ $invoice?->number ?? '—' }}</td><td class="k">طريقة الدفع</td><td>{{ ['cash'=>'نقداً','transfer'=>'تحويل بنكي','cheque'=>'شيك','card'=>'بطاقة'][$payment->method] ?? $payment->method }}</td></tr>
+ <tr><td class="k">الفاتورة</td><td>{{ $invoice?->number ?? '—' }}</td><td class="k">طريقة الدفع</td><td>{{ \App\Support\PaymentMethods::label($company->id ?? null,$payment->method) }}</td></tr>
  <tr><td class="k">العقار / الوحدة</td><td>{{ $property?->name ?? '—' }} {{ $unit? ' / '.$unit->code : '' }}</td><td class="k">رقم العقد</td><td>{{ $lease?->contract_number ?? '—' }}</td></tr>
  @if($payment->reference)<tr><td class="k">مرجع العملية</td><td colspan="3">{{ $payment->reference }}</td></tr>@endif
 </table>

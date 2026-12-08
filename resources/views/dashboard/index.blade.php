@@ -3,6 +3,75 @@
 @section('title', 'لوحة المؤشرات')
 
 @section('content')
+@php
+  $role = $home['role'];
+  $money = fn($v) => \App\Support\Workspace::company()->money($v);
+  $finance = in_array($role, ['company_admin','manager','accountant'], true);
+  $qr = ['url'=>route('quick-receipt.index'),'icon'=>'wallet','title'=>'سند قبض سريع','text'=>'ابحث عن المستأجر وسجّل الدفعة في خطوة واحدة','primary'=>true];
+  $constructionOn = \App\Support\Workspace::company()->moduleEnabled('construction');
+  $canTickets = array_key_exists('tickets', \App\Support\ModuleRegistry::modulesForRole($role));
+  $tk = ['url'=>route('maintenance.index'),'icon'=>'tools','title'=>'الصيانة غير المنفذة','text'=>$home['urgent_tickets'] ? $home['urgent_tickets'].' طلب عاجل أو عالي الأولوية' : 'طلبات مفتوحة أو قيد التنفيذ','count'=>$metrics['tickets'] ?? 0,'alert'=>$home['urgent_tickets']>0];
+  $inv = ['url'=>route('invoices.index'),'icon'=>'document','title'=>'الفواتير المستحقة','text'=>$home['overdue_invoices'] ? $home['overdue_invoices'].' فاتورة متأخرة · '.$money($metrics['unpaid'] ?? 0) : 'المتبقي '.$money($metrics['unpaid'] ?? 0),'count'=>$home['open_invoices'],'alert'=>$home['overdue_invoices']>0];
+  $todayA = ['url'=>route('quick-receipt.index').'#qrTodayTitle','icon'=>'chart','title'=>'تحصيلات اليوم','text'=>$home['today_count'].' عملية · '.$money($home['today_collections'])];
+  $exp = ['url'=>route('leases.index',['alert'=>$home['expired_open'] ? 'expired_open' : 'expiring']),'icon'=>'calendar','title'=>'عقود تنتهي قريباً','text'=>$home['expired_open'] ? $home['expired_open'].' عقد منتهٍ لم يُغلق · خلال '.$home['alert_days'].' يوماً' : 'خلال '.$home['alert_days'].' يوماً','count'=>$home['expiring'],'alert'=>$home['expired_open']>0];
+  $explorer = ['url'=>route('explorer.index'),'icon'=>'layers','title'=>'الواجهة التفاعلية','text'=>'العقارات والوحدات وحالة الإشغال'];
+  $leaseNew = ['url'=>route('leases.create'),'icon'=>'document','title'=>'عقد إيجار جديد','text'=>'إنشاء عقد وربطه بالوحدة'];
+  $finA = ['url'=>route('finance.index'),'icon'=>'wallet','title'=>'الصندوق والبنوك','text'=>'الأرصدة والحركات والمصروفات'];
+  $resv = ['url'=>route('reservations.index'),'icon'=>'calendar','title'=>'الحجوزات','text'=>'متابعة الإشغال اليومي'];
+  $inq = ['url'=>route('inquiries.index'),'icon'=>'mail','title'=>'استفسارات الزوار','text'=>'الرد على طلبات الموقع'];
+  $rep = ['url'=>route('reports.index'),'icon'=>'chart','title'=>'التقارير','text'=>'التقارير المالية والتشغيلية'];
+  $actions = match ($role) {
+    'company_admin','manager' => [$qr, $tk, $inv, $exp, $todayA, $explorer],
+    'accountant' => [$qr, $inv, $todayA, $finA, $exp],
+    'agent' => [$tk, $explorer, $leaseNew, $resv, $inq],
+    default => [$explorer, $tk, $rep],
+  };
+@endphp
+<section class="v11-home" aria-labelledby="v11HomeTitle">
+  <div class="v11-home-head">
+    <div>
+      <span class="eyebrow">ASAB SOFT · {{ \App\Support\Workspace::company()->name }}</span>
+      <h1 id="v11HomeTitle">صباح الإنجاز، {{ explode(' ', auth()->user()->name)[0] }} <span class="heading-star">✦</span></h1>
+      <p>أهم أعمالك اليوم {{ now()->format('Y/m/d') }} — بقية الوظائف في القائمة الجانبية.</p>
+    </div>
+    <a class="btn btn-dark" href="{{ route('assistant.index') }}">✧ اسأل المساعد المحلي</a>
+  </div>
+  <nav class="v11-actions" aria-label="الإجراءات السريعة">
+    @foreach($actions as $a)
+      <a class="v11-action {{ !empty($a['primary']) ? 'is-primary' : '' }} {{ !empty($a['alert']) ? 'is-alert' : '' }}" href="{{ $a['url'] }}">
+        <span class="v11-action-top"><span class="v11-ico"><x-ops-icon :name="$a['icon']" /></span>@isset($a['count'])<span class="v11-count">{{ number_format($a['count']) }}</span>@endisset</span>
+        <b>{{ $a['title'] }}</b><small>{{ $a['text'] }}</small>
+      </a>
+    @endforeach
+  </nav>
+  <div class="v11-focus-lists">
+    @if($canTickets)
+    <section class="panel" aria-labelledby="v11Tickets">
+      <div class="panel-head"><h3 id="v11Tickets">طلبات صيانة بانتظار التنفيذ</h3><a class="tiny-label" href="{{ route('maintenance.index') }}">لوحة الصيانة</a></div>
+      <ul class="v11-mini-list">
+        @forelse($tickets as $ticket)
+          <li><span><b><a href="{{ route('maintenance.show',$ticket->id) }}">{{ $ticket->title }}</a></b><small>{{ \App\Models\MaintenanceTicket::statusLabels()[$ticket->status] ?? $ticket->status }} · {{ ['low'=>'منخفضة','medium'=>'متوسطة','high'=>'عالية','urgent'=>'عاجلة'][$ticket->priority] ?? $ticket->priority }}</small></span><small>{{ $ticket->due_on ?: '—' }}</small></li>
+        @empty
+          <li class="empty-small">لا توجد طلبات صيانة مفتوحة.</li>
+        @endforelse
+      </ul>
+    </section>
+    @endif
+    <section class="panel" aria-labelledby="v11Leases">
+      <div class="panel-head"><h3 id="v11Leases">عقود تنتهي خلال {{ $home['alert_days'] }} يوماً</h3><a class="tiny-label" href="{{ route('leases.index') }}">الكل</a></div>
+      <ul class="v11-mini-list">
+        @forelse($leases as $lease)
+          <li><span><b>{{ $lease->contact?->name }}</b><small>{{ $lease->contract_number }} · {{ $lease->unit?->code }}</small></span><small>{{ $lease->ends_on }}</small></li>
+        @empty
+          <li class="empty-small">لا توجد عقود قريبة الانتهاء.</li>
+        @endforelse
+      </ul>
+    </section>
+  </div>
+</section>
+
+<details class="v11-more">
+<summary>اختصارات إضافية ولوحة المؤشرات التفصيلية</summary>
 <div class="dashboard-quick-links" style="margin-bottom:16px">
   <a class="quick-feature" href="{{ route('asab.history.rentals') }}">▤ <span><b>سجل الإيجارات التاريخي</b><small>تاريخ الوحدات والعقود والمبالغ</small></span> ←</a>
   @if(in_array(\App\Support\Workspace::role(), ['company_admin','manager','accountant'], true))
@@ -42,21 +111,6 @@
         @endif
     </div>
 
-    <div class="page-heading dashboard-heading">
-        <div>
-            <span class="eyebrow">LIVE BUSINESS OVERVIEW</span>
-            <h1>
-                صباح الإنجاز، {{ explode(' ', auth()->user()->name)[0] }}
-                <span class="heading-star">✦</span>
-            </h1>
-            <p>
-                هذه نظرة موحدة على أعمال {{ \App\Support\Workspace::company()->name }}
-                حتى {{ now()->format('Y/m/d') }}.
-            </p>
-        </div>
-        <a class="btn btn-dark" href="{{ route('assistant.index') }}">✧ اسأل المساعد المحلي</a>
-    </div>
-
     <div class="banner">
         <div class="banner-copy">
             <span class="badge-light">ASAB INTELLIGENCE</span>
@@ -64,7 +118,7 @@
             <p>تابع وحداتك وشؤون مستأجريك ومشاريع المقاولات من لوحة تحكم مترابطة.</p>
             <div class="banner-actions">
                 <a href="{{ route('modules.index', 'properties') }}" class="btn btn-mint">استعراض العقارات ←</a>
-                <a href="{{ route('modules.index', 'projects') }}" class="btn btn-glass">مشاريع المقاولات</a>
+                @if($constructionOn)<a href="{{ route('modules.index', 'projects') }}" class="btn btn-glass">مشاريع المقاولات</a>@endif
             </div>
         </div>
         <div class="banner-graphic" aria-hidden="true">
@@ -85,7 +139,7 @@
             ['key' => 'available', 'label' => 'وحدات متاحة', 'icon' => '◈', 'tone' => 'green'],
             ['key' => 'leases', 'label' => 'العقود النشطة', 'icon' => '▣', 'tone' => 'violet'],
             ['key' => 'tickets', 'label' => 'طلبات الصيانة المفتوحة', 'icon' => '⚒', 'tone' => 'orange'],
-            ['key' => 'projects', 'label' => 'مشاريع قيد التنفيذ', 'icon' => '◫', 'tone' => 'blue'],
+            ...($constructionOn ? [['key' => 'projects', 'label' => 'مشاريع قيد التنفيذ', 'icon' => '◫', 'tone' => 'blue']] : []),
             ['key' => 'leads', 'label' => 'فرص تجارية جديدة', 'icon' => '◎', 'tone' => 'cyan'],
         ];
         $maxCollection = max(1, (float) collect($months)->max('amount'));
@@ -180,6 +234,7 @@
             @endif
         </section>
 
+        @if($constructionOn)
         <section class="panel">
             <div class="panel-head">
                 <div><span class="eyebrow">PROJECTS</span><h3>تقدم مشاريع المقاولات</h3></div>
@@ -198,5 +253,7 @@
                 @endforeach
             @endif
         </section>
+        @endif
     </div>
+</details>
 @endsection

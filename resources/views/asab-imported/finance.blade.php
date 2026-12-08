@@ -25,7 +25,7 @@
    <option value="{{ $key }}" @selected(request('flow')===$key)>{{ $name }}</option>
    @endforeach
    </select></div>
-   <div><label for="property">العقار</label><select name="property" id="property"><option value="">جميع العقارات</option>
+   <div><label for="property">العقار</label><select name="property" id="property" data-searchable><option value="">جميع العقارات</option>
    @foreach($options as $id=>$name)
    <option value="{{ $id }}" @selected(request('property')==$id)>{{ $name }}</option>
    @endforeach

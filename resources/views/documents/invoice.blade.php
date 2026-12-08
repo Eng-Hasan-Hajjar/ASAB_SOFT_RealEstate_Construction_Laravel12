@@ -19,7 +19,7 @@
  <thead><tr><th>التاريخ</th><th>الطريقة</th><th>المرجع</th><th>المبلغ</th></tr></thead>
  <tbody>
  @foreach($invoice->payments as $p)
-  <tr><td>{{ $p->paid_on }}</td><td>{{ ['cash'=>'نقداً','transfer'=>'تحويل','cheque'=>'شيك','card'=>'بطاقة'][$p->method] ?? $p->method }}</td><td>{{ $p->reference ?? '—' }}</td><td>{{ $company->money($p->amount) }}</td></tr>
+  <tr><td>{{ $p->paid_on }}</td><td>{{ \App\Support\PaymentMethods::label($company->id ?? null,$p->method) }}</td><td>{{ $p->reference ?? '—' }}</td><td>{{ $company->money($p->amount) }}</td></tr>
  @endforeach
  </tbody>
 </table>

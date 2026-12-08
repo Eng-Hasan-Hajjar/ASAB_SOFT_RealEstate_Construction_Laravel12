@@ -11,6 +11,18 @@ class Lease extends Model
     public function unit() { return $this->belongsTo(Unit::class); }
     public function contact() { return $this->belongsTo(Contact::class); }
     public function invoices() { return $this->hasMany(Invoice::class); }
+    public function installments() { return $this->hasMany(LeaseInstallment::class)->orderBy('sequence'); }
+    public function renewedFrom() { return $this->belongsTo(Lease::class, 'renewed_from_id'); }
+
+    /** V11-F20: alert state for an approved lease — expiring soon, or past its end date and still not closed. */
+    public function alertState(int $days = 45): ?string
+    {
+        if ($this->status !== 'active') return null;
+        $today = today()->toDateString();
+        if ($this->ends_on < $today) return 'expired_open';
+        if ($this->ends_on <= today()->addDays($days)->toDateString()) return 'expiring';
+        return null;
+    }
 
     public function scopeCurrent(Builder $query, ?string $date = null): Builder
     {

@@ -91,6 +91,11 @@ final class V10BackupTest extends TestCase
     {
         // In-memory test databases have no file to dump — the manager must record
         // an honest "failed" manifest instead of pretending success or crashing.
+        // V11 Phase 3: this scenario only exists on in-memory SQLite. On MySQL/MariaDB mysqldump really
+        // succeeds (verified in V11 tests), so the test is skipped there instead of failing falsely.
+        if (config('database.connections.'.config('database.default').'.driver') !== 'sqlite') {
+            $this->markTestSkipped('خاص بقاعدة SQLite في الذاكرة؛ على MySQL/MariaDB ينجح mysqldump فعلياً.');
+        }
         $info = app(BackupManager::class)->runFull();
         $this->assertStringStartsWith('failed', $info['status']);
         $this->assertFileExists($this->backupPath.'/'.$info['name'].'.manifest.json');
