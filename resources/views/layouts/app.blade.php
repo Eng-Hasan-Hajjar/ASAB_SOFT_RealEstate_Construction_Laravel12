@@ -25,6 +25,8 @@
  <link rel="stylesheet" href="{{ asset('assets/css/asab-v10.css') }}?v=10.0">
  {{-- V11 Phase 1: searchable dropdowns, role-based home, quick receipt. --}}
  <link rel="stylesheet" href="{{ asset('assets/css/asab-v11.css') }}?v=11.2">
+ {{-- V11 UI: loaded last to resolve legacy app/V6/V7/V10 color collisions. --}}
+ <link rel="stylesheet" href="{{ asset('assets/css/asab-v11-ui.css') }}?v=11.3">
 </head>
 <body>
  <div class="shell" id="appShell">

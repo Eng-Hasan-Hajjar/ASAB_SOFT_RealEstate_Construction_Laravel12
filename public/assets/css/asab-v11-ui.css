@@ -1,0 +1,162 @@
+/* ASAB SOFT V11 UI — a final, scoped cascade for the internal application.
+   Load after app.css, asab-v6.css, asab-v7.css, asab-v10.css and asab-v11.css.
+   No layout or print document selectors outside #appShell are changed, except V10 dialogs
+   which are mounted directly under body. */
+:root {
+  --ops-bg:#f3f6fa; --ops-surface:#fff; --ops-low:#f2f6fa; --ops-high:#e8eff5;
+  --ops-ink:#182c40; --ops-muted:#4c6175; --ops-outline:#cbd8e3;
+  --ops-accent:#006f60; --ops-accent-soft:#d8f3eb; --ops-accent-on:#124d43;
+  --ops-focus:#006e60; --ops-danger:#fce8e7; --ops-danger-ink:#922c2b;
+  --ops-warning:#fff2d7; --ops-warning-ink:#725015;
+  --ops-elev:0 2px 5px #122b3b0c,0 13px 32px #122b3b0b;
+  --ui-control:#fff; --ui-control-hover:#f5f9fc; --ui-control-border:#8193a4;
+  --ui-focus-ring:#006e6040; --ui-radius:12px; --ui-radius-lg:18px;
+  --ui-space-1:4px; --ui-space-2:8px; --ui-space-3:12px; --ui-space-4:16px;
+  --ui-space-5:24px; --ui-space-6:32px; --ui-motion:160ms ease;
+  --ui-font:'IBM Plex Sans Arabic',Tahoma,Arial,sans-serif;
+  --ui-heading:'Alexandria','IBM Plex Sans Arabic',Tahoma,sans-serif;
+  --ui-link:#006658; --ui-primary:#006f60; --ui-primary-ink:#fff;
+  --ui-blue:#0d57af; --ui-blue-ink:#fff;
+}
+:root[data-theme="dark"] {
+  --ops-bg:#101826; --ops-surface:#19263a; --ops-low:#202f44; --ops-high:#293b53;
+  --ops-ink:#f1f6fc; --ops-muted:#c1cfde; --ops-outline:#52657c;
+  --ops-accent:#84ecd5; --ops-accent-soft:#174b46; --ops-accent-on:#d0fff3;
+  --ops-focus:#95f7de; --ops-danger:#482b31; --ops-danger-ink:#ffd0cb;
+  --ops-warning:#443620; --ops-warning-ink:#ffe0a2;
+  --ops-elev:0 2px 5px #03091255,0 16px 34px #03091247;
+  --ui-control:#223148; --ui-control-hover:#2a3c55; --ui-control-border:#667b92;
+  --ui-focus-ring:#95f7de55; --ui-link:#97f0d9;
+  --ui-primary:#83e9d2; --ui-primary-ink:#102b27;
+  --ui-blue:#6daeff; --ui-blue-ink:#091d36;
+}
+#appShell {font-family:var(--ui-font);font-size:14px;line-height:1.7;min-width:0}
+#appShell :is(.main-column,.content,.panel,.table-panel,.form-grid,.content-grid,.finance-tiles,.v11-qr-grid,.v11-board,.v11-focus-lists) {min-width:0}
+#appShell :is(h1,h2,h3,h4){font-family:var(--ui-heading);color:var(--ops-ink)}
+#appShell .banner :is(h1,h2,h3),#appShell .v6-hero :is(h1,h2,h3){color:#fff}
+#appShell :is(p,span,small,dt,dd,label){overflow-wrap:anywhere}
+#appShell :is(.page-heading p,.panel-head .tiny-label,.form-tip,.process-list p,.empty-state p,.detail-disclaimer,.filters-bar label,.v11-mini-list small,.v11-ticket small,.v11-switch small,.v11-qr-today-list small,.v11-timeline small,.v6-helper){color:var(--ops-muted)}
+#appShell :is(.field-label,.form-field label,.filter-control,.form-field,.asab-history label){color:var(--ops-ink);font-weight:600}
+#appShell :is(.panel,.stat-card,.form-panel,.summary-card,.metric-card,.table-panel,.finance-account,.bank-card,.section-card,.detail-card,.module-card,.import-card,.v11-company){border-color:var(--ops-outline);background:var(--ops-surface);color:var(--ops-ink)}
+#appShell :is(.panel,.form-panel,.table-panel){border-radius:var(--ui-radius-lg)}
+/* The reservation guidance had fixed #f2f7f8 rows with inherited light text. */
+#appShell .process-list {margin-block-start:var(--ui-space-3)}
+#appShell .process-list p {background:var(--ops-low);border-inline-start:3px solid var(--ops-accent);color:var(--ops-ink);line-height:1.85;border-radius:var(--ui-radius)}
+#appShell :is(.form-stack,.form-grid,.v11-qr-fields,.filters-bar,.period-toolbar){min-width:0}
+#appShell :is(.form-field,.form-stack>label,.filters-bar .field,.period-toolbar>div){min-width:0}
+/* Explicit specificity beats input:not([type=checkbox]) from app.css. */
+#appShell :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),select,textarea) {
+  box-sizing:border-box;max-inline-size:100%;min-height:44px;border:1px solid var(--ui-control-border);
+  border-radius:var(--ui-radius);background:var(--ui-control);color:var(--ops-ink);
+  font-family:var(--ui-font);line-height:1.55;transition:background-color var(--ui-motion),border-color var(--ui-motion),box-shadow var(--ui-motion);
+}
+#appShell :is(input,textarea)::placeholder {color:var(--ops-muted);opacity:1}
+#appShell :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),select,textarea):hover:not(:disabled):not(:focus) {background:var(--ui-control-hover);border-color:var(--ops-muted)}
+#appShell :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),select,textarea,.ss-toggle):focus-visible {
+  border-color:var(--ops-focus);outline:2px solid var(--ops-focus);outline-offset:2px;box-shadow:0 0 0 4px var(--ui-focus-ring);
+}
+#appShell :is(input,select,textarea):disabled,#appShell .ss-toggle:disabled {opacity:.72;cursor:not-allowed;background:var(--ops-low)}
+#appShell :is(input[type="checkbox"],input[type="radio"]){accent-color:var(--ops-accent);inline-size:18px;block-size:18px;min-height:18px;flex:none}
+#appShell :is(input[type="date"],input[type="time"],input[type="datetime-local"]){color-scheme:light}
+:root[data-theme="dark"] #appShell :is(input[type="date"],input[type="time"],input[type="datetime-local"]){color-scheme:dark}
+#appShell :is(select,select option,select optgroup){color:var(--ops-ink);background-color:var(--ui-control)}
+#appShell .field-error,#appShell [aria-invalid="true"] + .field-error {color:var(--ops-danger-ink)}
+#appShell :is(input,select,textarea)[aria-invalid="true"]{border-color:var(--ops-danger-ink)}
+#appShell .form-tip{background:var(--ops-warning);color:var(--ops-warning-ink)}
+/* The native select remains the form control; only the enhanced button is visible. */
+#appShell .ss {min-width:0;max-width:100%}
+#appShell .ss-native {inline-size:100%!important;block-size:1px!important;min-height:1px!important}
+#appShell .ss-toggle {min-width:0;min-height:44px;width:100%;border-color:var(--ui-control-border);border-radius:var(--ui-radius);background:var(--ui-control);color:var(--ops-ink);font-family:var(--ui-font)}
+#appShell .ss-toggle:hover:not(:disabled){background:var(--ui-control-hover);border-color:var(--ops-muted)}
+#appShell .ss-toggle.is-placeholder .ss-value {color:var(--ops-muted)}
+#appShell .ss.is-open {z-index:75}
+#appShell .ss-panel {background:var(--ops-surface);border-color:var(--ui-control-border);color:var(--ops-ink);box-shadow:var(--ops-elev);max-width:min(420px,calc(100vw - 20px))}
+#appShell .ss-search {width:100%;background:var(--ui-control);color:var(--ops-ink);border-color:var(--ui-control-border)}
+#appShell .ss-option {color:var(--ops-ink);transition:background-color var(--ui-motion)}
+#appShell .ss-option:hover,#appShell .ss-option.is-active {background:var(--ops-accent-soft);color:var(--ops-accent-on)}
+#appShell .ss-option small,#appShell .ss-status {color:var(--ops-muted)}
+#appShell .ss-option.is-active small {color:var(--ops-accent-on)}
+#appShell .ss-invalid .ss-toggle{border-color:var(--ops-danger-ink);box-shadow:0 0 0 3px var(--ops-danger)}
+/* All tables keep horizontal scrolling when columns cannot fit; no clipped actions. */
+#appShell :is(.table-scroll,.ah-table-wrap){max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain}
+#appShell :is(.data-table,.asab-history table){color:var(--ops-ink)}
+#appShell :is(.data-table,.asab-history table) th{background:var(--ops-low);color:var(--ops-ink);border-color:var(--ops-outline);font-size:12px}
+#appShell :is(.data-table,.asab-history table) td{color:var(--ops-ink);border-color:var(--ops-outline);font-size:12px}
+#appShell .data-table .cell-strong {color:var(--ops-ink)!important}
+#appShell .data-table .id-cell{color:var(--ops-muted)!important}
+#appShell :is(.data-table,.asab-history table) tbody tr:hover td{background:var(--ops-high)}
+#appShell tr.is-overdue td{background:var(--ops-warning);color:var(--ops-warning-ink)}
+#appShell :is(.priority-row,.simple-row,.company-row,.details-list div,.record-detail,.form-actions,.page-footer){border-color:var(--ops-outline)}
+#appShell :is(.details-list dt,.priority-row p,.company-row small,.page-footer,.simple-row small,.date-chip,.pagination,.empty-state,.empty-small){color:var(--ops-muted)}
+#appShell :is(.details-list dd,.priority-row strong,.company-row strong,.table-toolbar strong,.empty-state strong,.v11-qr-due b){color:var(--ops-ink)}
+#appShell :is(.date-chip,.finance-account,.finance-tile,.bar-track,.progress-track,.v6-advanced,.v6-asset-editor,.v6-detail-list a,.v11-qr-tenant,.v11-qr-leases li,.asab-history .ah-kpi){background:var(--ops-low);color:var(--ops-ink);border-color:var(--ops-outline)}
+#appShell :is(.v6-asset-photo,.v6-floor-label,.v6-gallery figure){background:var(--ops-high)}
+#appShell :is(.v6-asset-body h2,.v6-section-head h2,.v6-section-head h3,.v6-advanced summary){color:var(--ops-ink)}
+#appShell :is(.status-badge,.badge-inactive,.badge-available,.badge-occupied,.finance-tag,.v11-chip,.v11-ticket,.v11-switch,.v11-company,.v11-qr-today-total){border-color:var(--ops-outline)}
+#appShell .v11-chip:not(.is-on),#appShell .v11-ticket,#appShell .v11-switch{background:var(--ops-surface);color:var(--ops-ink)}
+#appShell .v11-chip.is-on,#appShell .v11-qr-today-total {background:var(--ops-accent-soft);color:var(--ops-accent-on);border-color:var(--ops-accent)}
+#appShell :is(.v11-banner,.flash){border:1px solid var(--ops-outline)}
+#appShell :is(.v11-banner.is-danger,.flash.danger){background:var(--ops-danger);color:var(--ops-danger-ink)}
+#appShell :is(.v11-banner:not(.is-danger):not(.is-support),.form-tip){background:var(--ops-warning);color:var(--ops-warning-ink)}
+#appShell .v11-banner.is-support{background:var(--ops-low);color:var(--ops-ink)}
+#appShell .flash.success{background:var(--ops-accent-soft);color:var(--ops-accent-on)}
+#appShell :is(.btn,.v11-chip,.table-action,.ops-tool,.ss-toggle){transition:background-color var(--ui-motion),border-color var(--ui-motion),color var(--ui-motion),transform var(--ui-motion)}
+#appShell :is(.btn-primary,.btn-dark,.search-form button,.inline-status-form button){background:var(--ui-primary);color:var(--ui-primary-ink);border-color:transparent}
+#appShell :is(.btn-primary,.btn-dark,.search-form button,.inline-status-form button):hover{filter:brightness(.93)}
+#appShell :is(.btn-outline,.btn-glass,.table-action,.pagination a,.pg-link,.pg-current){background:var(--ops-surface);color:var(--ui-link);border-color:var(--ops-outline)}
+#appShell :is(.btn-outline,.table-action,.pagination a,.pg-link):hover{background:var(--ops-high);color:var(--ops-ink)}
+#appShell :is(.danger-text,.field-error){color:var(--ops-danger-ink)}
+#appShell .pwa-install-btn{background:#0d57af;color:#fff}
+:root[data-theme="dark"] #appShell .pwa-install-btn{background:#6daeff;color:#091d36}
+#appShell .pwa-install-btn[hidden]{display:none}
+#appShell :is(.topbar,.topbar-actions,.topbar-title){min-width:0}
+#appShell .topbar-actions{flex-wrap:nowrap}
+#appShell .topbar :is(.pwa-install-btn,.country-pill,.profile-chip){flex-shrink:0}
+#appShell .topbar-breadcrumb{color:var(--ops-muted)}
+#appShell .v11-action.is-primary :is(b,small){color:#fff}
+#appShell .v11-action.is-primary .v11-count{color:#bbffeb}
+/* V10 dialogs are created under <body>, outside #appShell. */
+.asab-modal {background:var(--ops-surface);color:var(--ops-ink);border-color:var(--ops-outline);font-family:var(--ui-font)}
+.asab-modal-record {background:var(--ops-low);color:var(--ops-ink)}
+.asab-review-list {border-color:var(--ops-outline)}
+.asab-review-row span {color:var(--ops-muted)}
+.asab-review-row.changed {background:var(--ops-warning)}
+.asab-review-row.changed b {color:var(--ops-warning-ink)}
+.asab-review-row.sensitive {background:var(--ops-danger)}
+.asab-review-row.sensitive b {color:var(--ops-danger-ink)}
+.asab-modal-actions .btn.ghost {color:var(--ops-ink);border-color:var(--ops-outline)}
+.asab-modal .asab-purge-input {background:var(--ui-control);color:var(--ops-ink);border-color:var(--ui-control-border)}
+.asab-modal :focus-visible{outline:2px solid var(--ops-focus);outline-offset:2px}
+@media (max-width:900px){
+  #appShell .content{padding-inline:clamp(12px,3vw,24px)}
+  #appShell :is(.content-grid,.assistant-layout,.v11-qr-grid){grid-template-columns:minmax(0,1fr)}
+  #appShell .page-heading{flex-wrap:wrap}
+  #appShell .topbar-actions{max-width:65vw;overflow:hidden}
+}
+@media (max-width:640px){
+  #appShell .content{padding-block-start:20px}
+  #appShell :is(.panel,.form-panel){padding:clamp(14px,3vw,20px)}
+  #appShell :is(.stats-grid,.finance-tiles,.form-grid,.v11-qr-fields,.record-details-grid,.audit-diff){grid-template-columns:minmax(0,1fr)}
+  #appShell :is(.page-heading,.panel-head,.v11-qr-submit){align-items:flex-start;flex-wrap:wrap}
+  #appShell .form-field.wide,#appShell .v11-span-2{grid-column:auto}
+  #appShell .topbar{min-height:62px;height:auto;padding-block:8px}
+  #appShell .topbar-breadcrumb{max-width:27vw}
+  #appShell .topbar-actions{max-width:calc(100vw - 58px)}
+  #appShell .pwa-install-btn{font-size:0;min-width:44px;min-height:44px;padding:10px;gap:0}
+  #appShell .pwa-install-btn svg{width:20px;height:20px}
+  #appShell .ss.is-open{z-index:100}
+  #appShell .ss-panel{position:fixed;inset-inline:10px;top:auto;bottom:max(10px,env(safe-area-inset-bottom));width:auto;max-width:none;max-height:min(70dvh,560px)}
+  #appShell .v11-sched-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #appShell .v11-inline-row>*{min-width:0}
+  #appShell .v11-qr-search-row{flex-wrap:wrap}
+  #appShell .v11-qr-search-row .ss{flex:1 1 100%}
+}
+@media (max-width:380px){
+  #appShell .topbar-actions .pwa-install-btn{display:none}
+  #appShell .topbar-actions .theme-toggle,#appShell .topbar-actions .logout-btn{min-width:40px;width:40px;height:40px}
+}
+@media (prefers-reduced-motion:reduce){
+  #appShell :is(.btn,.v11-chip,.table-action,.ops-tool,.ss-toggle,input,select,textarea){transition:none}
+  #appShell .btn:hover,#appShell .v11-action:hover{transform:none}
+  .asab-modal{animation:none}
+}
