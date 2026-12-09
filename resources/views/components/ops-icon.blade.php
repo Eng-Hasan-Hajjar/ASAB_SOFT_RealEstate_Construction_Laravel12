@@ -6,6 +6,7 @@
 @case('layers')<path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/>@break
 @case('globe')<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18Z"/>@break
 @case('mail')<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 7 9-7"/>@break
+@case('bell')<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>@break
 @case('door')<path d="M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17M3 21h18M14 12h1"/>@break
 @case('people')<circle cx="9" cy="7" r="3"/><path d="M2 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M17 4a3 3 0 0 1 0 6m1 4a5 5 0 0 1 4 5v1"/>@break
 @case('history')<path d="M3 12a9 9 0 1 1 2.5 6M3 7v5h5m4-5v5l3 2"/>@break

@@ -1,0 +1,123 @@
+/* ASAB SOFT V12 — scoped analytics, explainable insights and internal alerts. */
+#appShell :is(.v12-groups,.v12-group,.v12-metric-grid,.v12-filters,.v12-filterbar,.v12-two-columns,.v12-alert-list,.v12-insight-list){min-width:0}
+#appShell .v12-heading{align-items:flex-start;gap:20px}
+#appShell .v12-updated{flex:none;padding:10px 14px;border:1px solid var(--ops-outline);border-radius:var(--ui-radius);color:var(--ops-muted);text-align:center;background:var(--ops-surface)}
+#appShell .v12-updated b{color:var(--ops-ink);font-variant-numeric:tabular-nums}
+#appShell .v12-tabs{display:flex;gap:8px;overflow-x:auto;padding:3px 2px 12px;scrollbar-width:thin}
+#appShell .v12-tabs .v11-chip{white-space:nowrap;min-height:42px}
+#appShell .v12-filters{display:grid;grid-template-columns:minmax(260px,1.5fr) minmax(150px,1fr) minmax(170px,1fr) auto;gap:14px;align-items:end;padding:18px;margin:14px 0 22px}
+#appShell .v12-filter-period{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#appShell .v12-filters .filter-control,#appShell .v12-filterbar label{display:grid;gap:5px;min-width:0;color:var(--ops-ink);font-weight:600}
+#appShell .v12-filters select,#appShell .v12-filterbar :is(select,input){width:100%}
+#appShell .v12-filter-actions{display:flex;gap:8px;align-items:center;white-space:nowrap}
+#appShell .v12-scope-note{grid-column:1/-1;margin:0;padding-top:10px;border-top:1px solid var(--ops-outline);color:var(--ops-muted);font-size:13px}
+#appShell .v12-groups{display:grid;gap:22px}
+#appShell .v12-group{border-top:1px solid var(--ops-outline);padding-top:18px}
+#appShell .v12-group>header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:14px}
+#appShell .v12-group>header h2{margin:0 0 4px;font-size:20px}
+#appShell .v12-group>header p{margin:0;color:var(--ops-muted);max-width:850px}
+#appShell .v12-group>header>span{flex:none;color:var(--ops-muted);font-size:12px}
+#appShell .v12-metric-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#appShell .v12-metric{display:flex;flex-direction:column;min-height:190px;padding:18px;border:1px solid var(--ops-outline);border-radius:var(--ui-radius-lg);background:var(--ops-surface);color:var(--ops-ink);text-decoration:none;box-shadow:var(--ops-elev);transition:border-color var(--ui-motion),transform var(--ui-motion)}
+#appShell .v12-metric:hover{border-color:var(--ops-accent);transform:translateY(-2px)}
+#appShell .v12-metric:focus-visible{outline:3px solid var(--ops-focus);outline-offset:3px}
+#appShell .v12-metric-label{font-weight:700;color:var(--ops-muted)}
+#appShell .v12-metric strong{display:block;margin:10px 0 12px;font-family:var(--ui-heading);font-size:clamp(22px,2vw,30px);line-height:1.35;color:var(--ops-accent-on);font-variant-numeric:tabular-nums}
+#appShell .v12-metric.is-empty strong{font-size:19px;color:var(--ops-muted)}
+#appShell .v12-definition{font-size:12px;line-height:1.75;color:var(--ops-muted)}
+#appShell .v12-note{margin-top:8px;font-size:12px;color:var(--ops-ink)}
+#appShell .v12-drill{margin-top:auto;padding-top:14px;color:var(--ui-link);font-weight:700;font-size:12px}
+#appShell .v12-filterbar{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:12px 0 18px;padding:14px;border:1px solid var(--ops-outline);border-radius:var(--ui-radius-lg);background:var(--ops-surface)}
+#appShell .v12-filterbar>label{min-width:150px;flex:1 1 150px}
+#appShell .v12-filterbar .v12-check{display:flex;flex-direction:row;align-items:center;gap:8px;min-height:44px;flex:0 1 auto}
+#appShell .v12-filterbar>.btn{flex:0 0 auto}
+#appShell .v12-executive{padding:24px;margin-bottom:18px;border-inline-start:4px solid var(--ops-accent)}
+#appShell .v12-executive h2{margin:6px 0 10px}
+#appShell .v12-executive p{color:var(--ops-ink);font-size:16px}
+#appShell .v12-executive small{color:var(--ops-muted)}
+#appShell .v12-empty-analysis{padding:22px;margin-bottom:18px}
+#appShell .v12-empty-analysis li{margin-bottom:7px;color:var(--ops-muted)}
+#appShell .v12-insight-list{display:grid;gap:16px}
+#appShell .v12-insight{padding:22px;border:1px solid var(--ops-outline);border-inline-start:4px solid var(--ops-accent);border-radius:var(--ui-radius-lg);background:var(--ops-surface);box-shadow:var(--ops-elev)}
+#appShell .v12-insight.is-critical{border-inline-start-color:var(--ops-danger-ink)}
+#appShell .v12-insight.is-warning{border-inline-start-color:var(--ops-warning-ink)}
+#appShell .v12-insight-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+#appShell .v12-insight-head>span{flex:none;padding:4px 10px;border-radius:999px;background:var(--ops-low);color:var(--ops-muted);font-size:12px;font-weight:700}
+#appShell .v12-insight-head h2{margin:0;font-size:20px}
+#appShell .v12-insight dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:0 0 18px}
+#appShell .v12-insight dl>div{padding:12px;border-radius:var(--ui-radius);background:var(--ops-low)}
+#appShell .v12-insight dt{font-weight:800;color:var(--ops-ink);margin-bottom:5px}
+#appShell .v12-insight dd{margin:0;color:var(--ops-muted);line-height:1.85}
+#appShell .v12-finance-hero{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}
+#appShell .v12-finance-hero>a{display:flex;flex-direction:column;padding:20px;border:1px solid var(--ops-outline);border-radius:var(--ui-radius-lg);background:var(--ops-surface);color:var(--ops-ink);text-decoration:none}
+#appShell .v12-finance-hero>a:hover{border-color:var(--ops-accent)}
+#appShell .v12-finance-hero strong{margin:9px 0;font-size:25px;color:var(--ops-accent-on);font-variant-numeric:tabular-nums}
+#appShell .v12-finance-hero small{color:var(--ops-muted)}
+#appShell .v12-comparison-note{padding:10px 14px;background:var(--ops-low);border-radius:var(--ui-radius);color:var(--ops-muted)}
+#appShell .v12-two-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:18px 0}
+#appShell .v12-accounting-notes{padding:22px}
+#appShell .v12-accounting-notes>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+#appShell .v12-accounting-notes p{padding:12px;background:var(--ops-low);border-radius:var(--ui-radius);color:var(--ops-muted)}
+#appShell .v12-accounting-notes b{color:var(--ops-ink)}
+#appShell .v12-notification-toolbar{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:14px 0}
+#appShell .v12-segmented{display:flex;gap:4px;padding:4px;border:1px solid var(--ops-outline);border-radius:var(--ui-radius);background:var(--ops-low);overflow-x:auto}
+#appShell .v12-segmented a{padding:7px 13px;border-radius:8px;color:var(--ops-muted);text-decoration:none;white-space:nowrap}
+#appShell .v12-segmented a.active{background:var(--ops-surface);color:var(--ops-accent-on);font-weight:800;box-shadow:var(--ops-elev)}
+#appShell .v12-alert-list{display:grid;gap:12px}
+#appShell .v12-alert{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;padding:20px;border:1px solid var(--ops-outline);border-inline-start:4px solid var(--ops-accent);border-radius:var(--ui-radius-lg);background:var(--ops-surface);color:var(--ops-ink)}
+#appShell .v12-alert.severity-critical{border-inline-start-color:var(--ops-danger-ink)}
+#appShell .v12-alert.severity-warning{border-inline-start-color:var(--ops-warning-ink)}
+#appShell .v12-alert.is-read{background:var(--ops-low)}
+#appShell .v12-alert-main h2{margin:7px 0;font-size:19px}
+#appShell .v12-alert-main p{margin:0 0 8px;line-height:1.85;color:var(--ops-ink)}
+#appShell .v12-alert-main small{color:var(--ops-muted)}
+#appShell .v12-alert-meta{display:flex;flex-wrap:wrap;gap:10px;color:var(--ops-muted);font-size:12px}
+#appShell .v12-alert-actions{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:5px;min-width:140px}
+#appShell .v12-alert-actions form{margin:0}
+#appShell .v12-alert-actions .btn{width:100%;white-space:normal}
+#appShell .v12-empty,#appShell .v12-empty-account{padding:26px;border:1px dashed var(--ops-outline);border-radius:var(--ui-radius-lg);background:var(--ops-low);color:var(--ops-ink)}
+#appShell .v12-empty h2{margin-top:0}
+#appShell .v12-empty p,#appShell .v12-empty-account p{color:var(--ops-muted)}
+#appShell .v12-empty-account{width:100%;margin:8px 0}
+#appShell .v12-thresholds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:18px;margin:18px 0;border:1px solid var(--ops-outline);border-radius:var(--ui-radius-lg)}
+#appShell .v12-thresholds legend{padding:0 8px;font-family:var(--ui-heading);font-weight:800;color:var(--ops-ink)}
+#appShell .v12-thresholds>p{grid-column:1/-1;margin:0}
+#appShell .v12-bell{position:relative;text-decoration:none}
+#appShell .v12-bell>span{position:absolute;inset-block-start:-5px;inset-inline-end:-5px;display:grid;place-items:center;min-width:20px;height:20px;padding:0 4px;border-radius:999px;background:var(--ops-danger-ink);color:var(--ops-danger);font-size:11px;font-weight:800;border:2px solid var(--ops-surface)}
+@media (max-width:1250px){
+ #appShell .v12-metric-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #appShell .v12-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #appShell .v12-filter-actions{justify-content:flex-start}
+ #appShell .v12-accounting-notes>div{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:900px){
+ #appShell .v12-metric-grid,#appShell .v12-finance-hero{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #appShell .v12-two-columns{grid-template-columns:1fr}
+ #appShell .v12-alert{grid-template-columns:1fr}
+ #appShell .v12-alert-actions{flex-direction:row;flex-wrap:wrap;justify-content:flex-start}
+ #appShell .v12-alert-actions .btn{width:auto}
+}
+@media (max-width:640px){
+ #appShell .v12-heading{display:block}
+ #appShell .v12-updated{display:inline-block;margin-top:12px;text-align:start}
+ #appShell .v12-filters{grid-template-columns:1fr;padding:14px}
+ #appShell .v12-filter-period{grid-template-columns:1fr}
+ #appShell .v12-filter-actions{flex-wrap:wrap}
+ #appShell .v12-group>header{display:block}
+ #appShell .v12-group>header>span{display:block;margin-top:6px}
+ #appShell .v12-metric-grid,#appShell .v12-finance-hero,#appShell .v12-insight dl,#appShell .v12-accounting-notes>div,#appShell .v12-thresholds{grid-template-columns:1fr}
+ #appShell .v12-metric{min-height:0;padding:16px}
+ #appShell .v12-metric strong{font-size:24px}
+ #appShell .v12-filterbar{display:grid;grid-template-columns:1fr;padding:12px}
+ #appShell .v12-filterbar>label{min-width:0}
+ #appShell .v12-filterbar>.btn{width:100%}
+ #appShell .v12-notification-toolbar{align-items:stretch;flex-direction:column}
+ #appShell .v12-notification-toolbar .btn{width:100%}
+ #appShell .v12-alert{padding:16px}
+ #appShell .v12-alert-actions{display:grid;grid-template-columns:1fr}
+ #appShell .v12-alert-actions .btn{width:100%}
+ #appShell .v12-insight{padding:16px}
+ #appShell .v12-insight-head{align-items:flex-start}
+}
+@media (prefers-reduced-motion:reduce){#appShell .v12-metric{transition:none}#appShell .v12-metric:hover{transform:none}}
+@media print{#appShell :is(.v12-filters,.v12-filterbar,.v12-tabs,.v12-alert-actions,.v12-notification-toolbar,.v12-drill){display:none!important}#appShell :is(.v12-metric,.v12-insight,.v12-alert){box-shadow:none;break-inside:avoid}}

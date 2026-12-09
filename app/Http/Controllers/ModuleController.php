@@ -61,6 +61,10 @@ class ModuleController extends CompanyBaseController {
    'occupancy'=>['nullable',Rule::in(['all_available','all_occupied','mixed','has_available','has_occupied','no_units'])],
    'contact_lease'=>['nullable',Rule::in(['active','not_current','former','upcoming','none','any','historical'])],
    'contact_property'=>['nullable','integer',Rule::exists('properties','id')->where('company_id',$companyId)],
+   'contact_unit'=>['nullable','integer',Rule::exists('units','id')->where('company_id',$companyId)],
+   'project_timing'=>['nullable',Rule::in(['overdue'])],
+   'property_scope'=>['nullable','integer',Rule::exists('properties','id')->where('company_id',$companyId)],
+   'unit_scope'=>['nullable','integer',Rule::exists('units','id')->where('company_id',$companyId)],
   ]);
   if(isset($data['money_min'],$data['money_max']) && (float)$data['money_max'] < (float)$data['money_min']) {
    throw ValidationException::withMessages(['money_max'=>'القيمة العليا يجب أن تكون أكبر من أو تساوي القيمة الدنيا.']);
@@ -110,6 +114,7 @@ class ModuleController extends CompanyBaseController {
    if(isset($data['money_max']))$q->where($moneyField,'<=',(float)$data['money_max']);
   }
   if($module==='properties'){
+   if(!empty($data['property_scope']))$q->whereKey($data['property_scope']);
    $occupancy=$data['occupancy']??null;
    if($occupancy==='no_units')$q->whereDoesntHave('units');
    elseif($occupancy==='has_available')$q->whereHas('units',fn($r)=>$r->occupancy('available'));
@@ -125,18 +130,23 @@ class ModuleController extends CompanyBaseController {
    elseif($occupancy==='mixed')$q->whereHas('units',fn($r)=>$r->occupancy('available'))->whereHas('units',fn($r)=>$r->occupancy('occupied'));
    $q->withCount(['units','units as available_units_count'=>fn($r)=>$r->occupancy('available'),'units as occupied_units_count'=>fn($r)=>$r->occupancy('occupied')]);
   }
-  if($module==='units')$q->withOccupancy();
+  if($module==='units'){
+   if(!empty($data['unit_scope']))$q->whereKey($data['unit_scope']);
+   $q->withOccupancy();
+  }
+  if($module==='projects' && ($data['project_timing']??null)==='overdue')$q->whereNotNull('ends_on')->whereDate('ends_on','<',today())->where('progress','<',100);
   if($module==='contacts'){
    $filter=$data['contact_lease']??null;
    $location=function($lease)use($data,$companyId){
     $lease->where('leases.company_id',$companyId);
-    if(!empty($data['contact_property'])||!empty($data['asset_unit']))$lease->whereHas('unit',function($unit)use($data,$companyId){
+    if(!empty($data['contact_property'])||!empty($data['contact_unit'])||!empty($data['asset_unit']))$lease->whereHas('unit',function($unit)use($data,$companyId){
      $unit->where('company_id',$companyId);
      if(!empty($data['contact_property']))$unit->where('property_id',$data['contact_property']);
+     if(!empty($data['contact_unit']))$unit->whereKey($data['contact_unit']);
      if(!empty($data['asset_unit']))$unit->where('code','like','%'.$data['asset_unit'].'%');
     });
    };
-   $hasLocation=!empty($data['contact_property'])||!empty($data['asset_unit']);
+   $hasLocation=!empty($data['contact_property'])||!empty($data['contact_unit'])||!empty($data['asset_unit']);
    if($filter==='active')$q->whereHas('activeLeases',$location);
    elseif($filter==='any'||($hasLocation&&!$filter))$q->whereHas('leases',$location);
    elseif($filter==='none')$q->whereDoesntHave('leases',$location);

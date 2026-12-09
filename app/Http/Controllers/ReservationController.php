@@ -9,8 +9,21 @@ use Illuminate\Validation\ValidationException;
 class ReservationController extends CompanyBaseController {
  private function canWrite():void{abort_unless(in_array($this->role(),['company_admin','manager','agent'],true),403);}
  public function index(Request $request){
-  $c=$this->companyId();$f=$request->validate(['view'=>['nullable',Rule::in(['upcoming','in_house','departing'])]]);$today=today()->toDateString();
+  $c=$this->companyId();$f=$request->validate([
+   'view'=>['nullable',Rule::in(['upcoming','in_house','departing'])],
+   'status'=>['nullable',Rule::in(['pending','confirmed','cancelled','completed'])],'current'=>['nullable','boolean'],
+   'property_id'=>['nullable','integer',Rule::exists('properties','id')->where('company_id',$c)],
+   'unit_id'=>['nullable','integer',Rule::exists('units','id')->where('company_id',$c)],
+   'from'=>['nullable','date_format:Y-m-d'],'to'=>['nullable','date_format:Y-m-d','after_or_equal:from'],
+  ]);$today=today()->toDateString();
   $q=Reservation::where('company_id',$c)->with(['unit.property','contact']);
+  if(($ids=$this->restrictedPropertyIds())!==null)$q->whereHas('unit',fn($u)=>$u->whereIn('property_id',$ids));
+  if(!empty($f['property_id'])){$this->assertPropertyVisible((int)$f['property_id']);$q->whereHas('unit',fn($u)=>$u->where('property_id',$f['property_id']));}
+  if(!empty($f['unit_id']))$q->where('unit_id',$f['unit_id']);
+  if(!empty($f['status']))$q->where('status',$f['status']);
+  if(!empty($f['current']))$q->whereDate('check_out','>',$today);
+  if(!empty($f['from']))$q->whereDate('check_out','>=',$f['from']);
+  if(!empty($f['to']))$q->whereDate('check_out','<=',$f['to']);
   // V11-F22: short-stay views — future bookings, guests in house, departures today.
   match($f['view']??null){
    'upcoming'=>$q->whereIn('status',['pending','confirmed'])->whereDate('check_in','>',$today)->reorder()->orderBy('check_in'),
@@ -19,8 +32,8 @@ class ReservationController extends CompanyBaseController {
    default=>$q->latest('id'),
   };
   $reservations=$q->paginate(15)->withQueryString();$view=$f['view']??null;
-  $units=Unit::where('company_id',$c)->with('property')->orderBy('code')->get();$contacts=Contact::where('company_id',$c)->orderBy('name')->get();
-  return view('reservations.index',compact('reservations','units','contacts','view'));
+  $units=\App\Support\PropertyAccess::scopeByPropertyId(Unit::where('company_id',$c)->with('property'),$request->user())->orderBy('code')->get();$contacts=Contact::where('company_id',$c)->orderBy('name')->get();
+  return view('reservations.index',compact('reservations','units','contacts','view','f'));
  }
  public function store(Request $request){
   $this->canWrite();$c=$this->companyId();$data=$request->validate([

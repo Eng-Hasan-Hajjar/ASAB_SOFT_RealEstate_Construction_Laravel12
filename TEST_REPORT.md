@@ -1,218 +1,114 @@
-# TEST REPORT — ASAB SOFT Real Estate Homepage V2
+# V12 Test Report — النتائج الفعلية
 
-التاريخ: 2026-12-03  
-الأساس: `d0b14efef4bd933e22918fada942e31e108ee5b4`  
-النطاق: الصفحة الرئيسية العامة `/`، مع اختبار ترابط البحث والكتالوج وعدم كسر رابط تفاصيل العقار.
+تاريخ التحقق: 2026-12-08
+الأساس: `c3ba7231f76047a96652c89644ce2f36a2a4b4db`
 
-## 1. بيئة التنفيذ وحدودها
+## البيئة
 
-- Laravel 12.72.0، PHP 8.4.15، PHPUnit 11.5.57.
-- Chromium / Chrome for Testing عبر تشغيل متصفح فعلي آلي.
-- العروض المختبرة هي Browser Viewports حقيقية داخل Chromium، وليست أجهزة مادية أو اختبار Safari/Firefox مستقلًا.
-- SQLite مؤقتة محلية للاختبارات والمتصفح؛ لم تُستخدم بيانات إنتاج.
-- الحالة الممتلئة استخدمت شركة وثلاثة عقارات وثلاث وحدات موسومة «اختبار محلي». الأسعار الظاهرة في اللقطات اختبارية وليست أسعارًا معتمدة.
-- لم تدخل قاعدة SQLite أو أي بيانات اختبار في الحزمة.
-- الصور الثلاث المشار إليها في البرومبت لم تكن موجودة ضمن الملفات المتاحة؛ تم إنتاج Before/After من البيئة الحية بدل الادعاء بفحص صور غير واصلة.
+- PHP CLI فعلي: `8.4.15`
+- Laravel: `12.72.0`
+- PHPUnit: `11.5.57`
+- قاعدة الاختبارات: SQLite `:memory:` وفق `phpunit.xml`
+- ثُبّتت dependencies من `composer.lock` داخل نسخة العمل المعزولة فقط.
+- لم تتغير `composer.json` أو `composer.lock` أو `.env`، ولم تُستخدم بيانات Production.
 
-## 2. فحوص الكود والـBlade
-
-| الفحص | النتيجة |
-|---|---|
-| JavaScript syntax للملفات `homepage.js` و`homepage-city.js` و`marketplace.js` | ناجح |
-| `php artisan view:cache` | ناجح؛ تم Compiling لقوالب Blade |
-| `git diff --check` | ناجح |
-| الروابط ذات `href="#"` غير المقصودة | لا يوجد |
-| الأهداف الداخلية المفقودة | لا يوجد |
-| المعرفات المكررة | لا يوجد |
-| الحقول المرئية دون Label أو تسمية ARIA | لا يوجد |
-| مناطق اللمس الأصغر من 44px في الفحص النهائي | لا يوجد عند 390 و768 و1440px |
-
-## 3. PHPUnit
-
-### الاختبارات المستهدفة
+## 1. اختبارات V12 المستهدفة
 
 الأمر:
 
 ```bash
-php vendor/bin/phpunit \
-  tests/Feature/PublicHomepageRedesignTest.php \
-  tests/Feature/PublicHomepageResponsiveRecoveryTest.php \
-  tests/Feature/PublicMarketplaceTest.php
+php vendor/phpunit/phpunit/phpunit tests/Feature/V12SmartAnalyticsTest.php --colors=never
 ```
 
 النتيجة النهائية:
 
 ```text
-OK (12 tests, 71 assertions)
+.........                                                           9 / 9 (100%)
+OK (9 tests, 50 assertions)
 ```
 
-تشمل التغطية:
+التغطية تشمل:
 
-- الحفاظ على أسماء الفلاتر ومسار البحث.
-- بنية Body والشعار و`role="group"` و`aria-pressed`.
-- AI Label وLive Log وعدم تكرار `contact`.
-- Metrics ورسائل WhatsApp المعروضة من الخادم.
-- ظهور عقار منشور مؤهل في الحالة الممتلئة.
-- English LTR والـAction الحقيقي ووصف Dashboard التوضيحي.
-- اختبارات Marketplace السابقة ذات الصلة.
+- `Unit::scopeOccupancy('available')` وفلتر `f[status]=available` و`unit_scope`.
+- إخفاء التحليلات المالية عن `agent` و`viewer` على الواجهة والمسارات.
+- منع تغيير الشركة/العقار خارج الصلاحية عبر query string.
+- استبعاد التحويلات من التدفق والفواتير الملغاة من مقام التحصيل.
+- عدم السماح لفائض دفعة فاتورة بإخفاء رصيد فاتورة أخرى.
+- deduplication والحالة المستقلة لكل مستخدم والحل التلقائي للتنبيه.
+- خصوصية التنبيهات المالية وعزل الشركات.
+- رسالة نقص البيانات دون اختلاق تحليل.
+- تخصيص Manifest وخصوصية محتواه وCache-Control.
 
-### المجموعة الكاملة
+## 2. اختبارات التوافق المستهدفة V10/V11
+
+الملفات:
 
 ```text
-Tests: 111, Assertions: 708, Failures: 2.
+tests/Feature/V10PwaTest.php
+tests/Feature/V11P2MaintenanceTest.php
+tests/Feature/V11P2SettingsPrintingTest.php
+tests/Feature/V11P3RoleAndIsolationMatrixTest.php
+tests/Feature/PropertyAccessPermissionsTest.php
+tests/Feature/UtilityMetersTest.php
+tests/Feature/V11QuickReceiptTest.php
+tests/Feature/V11P3ReceiptPrivacyTest.php
 ```
 
-الفشلان:
-
-1. `Tests\Feature\PlatformSecurityTest::test_only_platform_owner_can_open_platform`
-2. `Tests\Feature\V10BackupTest::test_backup_routes_are_platform_owner_only`
-
-السبب الظاهر في كليهما:
+النتيجة:
 
 ```text
-Undefined variable $entries
-View: resources/views/platform/index.blade.php
+..........................................................        58 / 58 (100%)
+OK (58 tests, 607 assertions)
 ```
 
-هذان الفشلان ظهرا في Baseline قبل تعديلات الصفحة الرئيسية، وبقيا بعدها. لم تُعدّل Controllers أو Platform Views أو الصلاحيات لأنها خارج النطاق. لذلك لا تُقدّم هذه الحزمة باعتبار Full Suite ناجحة بالكامل.
+يشمل ذلك طلب إعدادات V11 القديم دون حقول V12، وQuick Receipt، والعدادات، وعزل الأدوار والعقارات.
 
-## 4. التجاوب والحالة الممتلئة
+## 3. المجموعة الكاملة
 
-نُفذ تدقيق آلي متتابع على العروض:
+الأمر:
+
+```bash
+php vendor/phpunit/phpunit/phpunit --colors=never
+```
+
+النتيجة النهائية:
 
 ```text
-320, 360, 375, 390, 414, 430, 480, 768, 1024, 1280, 1440, 1920, 2560
+Tests: 198, Assertions: 1900, Errors: 2.
 ```
 
-معيار النجاح:
+الخطآن فقط:
 
-```js
-document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1
+```text
+Tests\Feature\V11P3MfaBackupTest::test_backups_are_encrypted_at_rest_when_a_key_is_configured
+Error: Call to undefined function ... sodium_crypto_secretstream_xchacha20poly1305_keygen()
+
+Tests\Feature\V11P3SubscriptionsLicenseTest::test_installed_edition_licence_is_verified_offline_with_ed25519
+Error: Call to undefined function ... sodium_crypto_sign_keypair()
 ```
 
-النتيجة النهائية للحالة الممتلئة:
+سببهما المباشر أن PHP CLI الثابت المستخدم لا يتضمن Sodium؛ لذلك لا يُسجلان كنجاح ولا كفشل منطقي مثبت في الكود. لم تُنفذ مقارنة Baseline كاملة على PHP آخر. يلزم تشغيل المجموعة محلياً على PHP يتضمن Sodium للبت فيهما.
 
-| Viewport | Scroll Width | Overflow | Offenders | Clipped Text |
-|---:|---:|---|---:|---:|
-| 320 | 320 | لا يوجد | 0 | 0 |
-| 360 | 360 | لا يوجد | 0 | 0 |
-| 375 | 375 | لا يوجد | 0 | 0 |
-| 390 | 390 | لا يوجد | 0 | 0 |
-| 414 | 414 | لا يوجد | 0 | 0 |
-| 430 | 430 | لا يوجد | 0 | 0 |
-| 480 | 480 | لا يوجد | 0 | 0 |
-| 768 | 768 | لا يوجد | 0 | 0 |
-| 1024 | 1024 | لا يوجد | 0 | 0 |
-| 1280 | 1280 | لا يوجد | 0 | 0 |
-| 1440 | 1440 | لا يوجد | 0 | 0 |
-| 1920 | 1920 | لا يوجد | 0 | 0 |
-| 2560 | 2560 | لا يوجد | 0 | 0 |
+## 4. فحوص الصياغة والتكامل
 
-كما اجتازت الحالة الفارغة التدقيق السابق على العروض نفسها. تفاصيل القياسات موجودة في ملفات JSON داخل `verification/`.
-
-## 5. التفاعلات الفعلية
-
-| المسار أو التفاعل | النتيجة |
+| الفحص | النتيجة |
 |---|---|
-| فتح القائمة على 390px وظهور الروابط وتحديث `aria-expanded` | ناجح |
-| Escape وإغلاق القائمة وإعادة Focus إلى الزر | ناجح |
-| النقر خارج القائمة | ناجح |
-| Intent Sale وRent وتحديث القيمة المخفية وARIA | ناجح |
-| فتح Advanced Filters | ناجح |
-| إرسال بحث GET فعلي إلى `/properties` | ناجح |
-| انتقال `q,country,city,type,intent,min,max,rooms` بالقيم المدخلة | ناجح |
-| ظهور نتيجة الاختبار المطابقة في الكتالوج | ناجح |
-| عدم وجود Overflow في الكتالوج عند العرض المختبر | ناجح |
-| Workflow وتحديث الوصف و`aria-pressed` | ناجح |
-| AI demo المحلي وإضافة رسالتي السؤال والجواب | ناجح |
-| FAQ عبر `details/summary` | ناجح |
-| English `dir="ltr"` وعدم وجود Overflow | ناجح |
-| Resize من 1440 إلى390 دون Reload | ناجح |
-| النصوص العربية الطويلة والالتفاف | ناجح |
-| Reduced Motion وظهور المحتوى دون Entrance Animation | ناجح |
-| JavaScript Disabled وظهور H1 ورسائل WhatsApp الأربع وسلامة العرض | ناجح |
-| Forced WebGL Failure وإظهار fallback وإخفاء Canvas | ناجح |
-| فتح صفحة العقار وظهور كود الوحدة الاختباري | ناجح |
-| Console Page Errors في الجولة النهائية | 0 |
-| Failed Requests في الجولة النهائية | 0 |
+| `php -l` على ملفات PHP الجديدة/المعدلة | نجح: 38 ملفاً، بلا syntax errors |
+| `php artisan view:cache` | نجح: Blade templates cached successfully |
+| `php artisan route:list --path=analytics` | نجح: 4 مسارات |
+| `php artisan route:list --path=notifications` | نجح: 6 مسارات |
+| `php artisan route:list --path=app-manifest` | نجح: مسار واحد |
+| `node --check public/sw.js` | نجح |
+| `git diff --check` | نجح |
+| migrations | نُفذت ضمن `RefreshDatabase` على SQLite للاختبارات السابقة |
 
-لم يرسل AI demo أي Network Request؛ إجاباته محلية وتوضيحية ولا يمثل اتصالًا بخدمة خارجية.
+## 5. ما لم يُختبر
 
-## 6. إعادة التدفق عند 200%
+- لم تُنفذ تجربة بصرية شاملة بالمتصفح ولا لقطات responsive نهائية؛ الاختبار البصري المحلي الشامل مطلوب من المستخدم.
+- لم تُختبر MySQL/MariaDB، ولا Scheduler عبر Cron حقيقي، ولا تثبيت PWA على أجهزة فعلية.
+- لم تُنفذ أي اختبارات على Production أو بيانات حقيقية.
+- لم يُنفذ Push أو Merge أو Deployment.
 
-تم اختبار المكافئ الهندسي لتكبير نافذة 1280px إلى 200%، أي Reflow عند عرض `640 CSS px`:
+## 6. ملاحظات نظافة بيئة الاختبار
 
-```text
-clientWidth=640
-scrollWidth=640
-pass=true
-```
-
-لم يُعتمد `document.body.style.zoom=2` كدليل على Browser Zoom، لأن CSS Zoom لا يحدّث Media Queries بالطريقة نفسها. النتيجة الموثقة هنا هي **اختبار Reflow مكافئ**، وليس ادعاء تشغيل Zoom من واجهة متصفح مادية.
-
-## 7. Three.js / WebGL
-
-### الجلسة الافتراضية
-
-- `state=fallback` و`ready=false`.
-- Canvas مخفي وCSS fallback ظاهر.
-- الفحص المباشر أثبت أن `webgl2=false` و`webgl=false` في تلك الجلسة.
-- لا توجد أخطاء Console أو طلبات فاشلة؛ لم يُسجل ذلك كنجاح WebGL.
-
-### جلسة ANGLE / SwiftShader المخصصة
-
-باستخدام Backend برمجي صريح لاختبار التصيير:
-
-- `state=ready` و`ready=true`.
-- Canvas ظاهر بمقاس Buffer مسجل `567×410`.
-- CSS fallback مخفي.
-- لا يوجد Horizontal Overflow.
-- أخطاء JavaScript: 0؛ Failed Requests: 0.
-- تمت مراجعة لقطة Hero الفعلية والتأكد من ظهور المدينة والمباني والإضاءة، وليس Canvas أسود فارغًا.
-
-كما نجح اختبار فرض فشل WebGL للتأكد من أن الواجهة لا تعتمد على توفر GPU.
-
-## 8. قياسات محلية مساندة
-
-في آخر تدقيق محلي:
-
-- Resource entries: `21`.
-- مجموع `transferSize` المسجل للموارد: `811178` bytes.
-- آخر Navigation Load محلي مسجل: نحو `405.7ms`.
-
-هذه أرقام بيئة محلية لقطة واحدة، وليست Benchmark للإنتاج أو قياس FPS أو وعدًا بأداء الشبكة الحقيقية. التحسينات الدائمة تشمل DPR Cap، إيقاف RAF خارج الشاشة، وتعطيل Shadows للحاويات الصغيرة.
-
-## 9. ملاحظة خارج النطاق — صفحة تفاصيل العقار
-
-صفحة التفاصيل ترجع HTTP 200 وتعرض العقار وكود الوحدة الاختباري، لكن فحصها الأفقي عند 390px سجل:
-
-```text
-clientWidth=390
-scrollWidth=10389
-```
-
-العنصر المسبب المرصود:
-
-```text
-input.hp-field[name="website"]
-```
-
-والقاعدة الأساسية الموجودة قبل هذه المهمة:
-
-```css
-.hp-field { position:absolute!important; left:-9999px; }
-```
-
-ملفا `resources/views/public/property.blade.php` و`public/assets/css/marketplace.css` لم يتغيرا. لم يُستخدم `overflow-x:hidden` لإخفاء المشكلة، ولم تُوسّع الحزمة إلى صفحة التفاصيل. يلزم إصلاح مستقل بموافقة ونطاق مستقلين.
-
-## 10. الأدلة المرفقة
-
-- لقطات Before وAfter مختارة للهاتف والتابلت والديسكتوب.
-- `verification/before/audit.json`.
-- `verification/after-empty/audit.json` للحالة الفارغة.
-- `verification/after-filled/audit.json` للتدقيق النهائي الممتلئ.
-- `verification/after-filled/interactions.json`.
-- `verification/after-filled/integrity.json`.
-- نتائج WebGL ولقطة التصيير الفعلي.
-
-جميع النتائج أعلاه مما نُفذ فعليًا؛ لم يُنفذ نشر أو Push أو Merge، ولم يُختبر جهاز مادي أو متصفح غير Chromium.
+أحد اختبارات V11 القائم يغيّر/يحذف ملف logo تجريبياً tracked أثناء المجموعة الكاملة؛ استُعيد الملف من Commit الأساس بعد الاختبار ولم يُدرج أي artifact من `storage` أو `vendor` أو قواعد البيانات في الحزمة.

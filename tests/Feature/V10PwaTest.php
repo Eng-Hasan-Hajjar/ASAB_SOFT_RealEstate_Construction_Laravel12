@@ -46,7 +46,7 @@ final class V10PwaTest extends TestCase
         $this->assertFileExists($path);
         $sw = file_get_contents($path);
 
-        $this->assertStringContainsString("CACHE_VERSION = 'asab-static-v10.0.0'", $sw); // per-release cache versioning
+        $this->assertStringContainsString("CACHE_VERSION = 'asab-static-v12.0.0'", $sw); // per-release cache versioning
         $this->assertStringContainsString("caches.delete", $sw); // old cache cleanup on activate
         $this->assertStringContainsString("request.mode === 'navigate'", $sw); // pages: network-only
         $this->assertStringContainsString("/offline.html", $sw); // neutral offline fallback
@@ -76,7 +76,7 @@ final class V10PwaTest extends TestCase
         $response = $this->get('/dashboard')->assertOk();
         $response->assertSee('manifest.webmanifest', false);
         $response->assertSee('pwaInstallBtn', false);
-        $response->assertSee('تثبيت تطبيق عصب سوفت', false);
+        $response->assertSee('تنزيل تطبيق عصب سوفت', false);
         $response->assertSee('asab-v10.js', false);
         $response->assertSee('asab-v10.css', false);
         // Install button starts hidden — shown only when the browser fires beforeinstallprompt.

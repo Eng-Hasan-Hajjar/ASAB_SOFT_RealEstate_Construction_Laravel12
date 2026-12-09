@@ -11,13 +11,17 @@
    if(localStorage.getItem('asab-ui-rail')==='1')document.documentElement.dataset.rail='compact';
  } catch (_) {}
  </script>
- <title>@yield('title','لوحة العمليات') | عصب سوفت ASAB SOFT</title>
+ @php
+  $pwaCompany=\App\Support\Workspace::ownerHome()?null:\App\Support\Workspace::company();
+  $pwaName=$pwaCompany?trim((string)$pwaCompany->setting('branding.app_name',$pwaCompany->name)):'';
+ @endphp
+ <title>@yield('title','لوحة العمليات') | عصب سوفت{{ $pwaName?' — '.$pwaName:' ASAB SOFT' }}</title>
  <link rel="icon" href="{{ asset('assets/images/brand.svg') }}" type="image/svg+xml">
  {{-- V10-F01: PWA — installable internal app. The service worker caches static assets only; never tenant pages or financial data. --}}
- <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+ <link rel="manifest" href="{{ $pwaCompany?route('pwa.manifest'):asset('manifest.webmanifest') }}">
  <meta name="mobile-web-app-capable" content="yes">
  <meta name="apple-mobile-web-app-capable" content="yes">
- <meta name="apple-mobile-web-app-title" content="عصب سوفت">
+ <meta name="apple-mobile-web-app-title" content="{{ $pwaName?:'عصب سوفت' }}">
  <link rel="apple-touch-icon" href="{{ asset('assets/images/icon-192.png') }}">
  <link rel="stylesheet" href="{{ asset('assets/css/app.css') }}?v=6">
  <link rel="stylesheet" href="{{ asset('assets/css/asab-v6.css') }}?v=6">
@@ -27,6 +31,7 @@
  <link rel="stylesheet" href="{{ asset('assets/css/asab-v11.css') }}?v=11.2">
  {{-- V11 UI: loaded last to resolve legacy app/V6/V7/V10 color collisions. --}}
  <link rel="stylesheet" href="{{ asset('assets/css/asab-v11-ui.css') }}?v=11.3">
+ <link rel="stylesheet" href="{{ asset('assets/css/asab-v12.css') }}?v=12.0">
 </head>
 <body>
  <div class="shell" id="appShell">
@@ -53,7 +58,7 @@
     $sections=$ownerHome ? ['إدارة المنصة'=>[
         ['platform.index','الشركات والعملاء','people','platform.*'],
     ]] : [
-        'نظرة عامة'=>[['dashboard','لوحة المؤشرات','dashboard'],['assistant.index','المساعد المحلي','spark','assistant.*']],
+        'نظرة عامة'=>[['dashboard','لوحة المؤشرات','dashboard'],['analytics.index','الإحصائيات والتحليل الذكي','chart','analytics.*'],['notifications.index','مركز الإشعارات','bell','notifications.*'],['assistant.index','المساعد المحلي','spark','assistant.*']],
         'العقارات والتأجير'=>[
             ['explorer.index','الواجهة التفاعلية','layers','explorer.*'],
             ['listings.index','إعلانات العقارات والموقع','globe','listings.*'],
@@ -126,15 +131,19 @@
      <x-ops-nav :url="route('profile.edit')" label="ملفي وأمان الحساب" icon="settings" :active="request()->routeIs('profile.*')" />
     </div>
    </nav>
-   <div class="sidebar-footer"><span class="live-dot"></span> منصة داخلية قابلة للتوسّع <small>v11.0 · Laravel 12</small></div>
+   <div class="sidebar-footer"><span class="live-dot"></span> منصة داخلية قابلة للتوسّع <small>v12.0 · Laravel 12</small></div>
   </aside>
   <div class="main-column">
    <header class="topbar">
     <div class="topbar-title"><button class="menu-btn" id="menuBtn" type="button" aria-label="فتح القائمة" aria-controls="sidebar" aria-expanded="true" title="طي أو فتح القائمة"><x-ops-icon name="menu" /></button>
     <span class="topbar-breadcrumb">عصب سوفت <em>/</em> @yield('title','لوحة العمليات')</span></div>
     <div class="topbar-actions">
-     {{-- V10-F01: PWA install button — shown only when the browser allows installation; hidden once installed. --}}
-     <button class="pwa-install-btn" id="pwaInstallBtn" type="button" hidden><x-ops-icon name="install" /> تثبيت تطبيق عصب سوفت</button>
+     @if($pwaCompany)
+      @php($v12Unread=\Illuminate\Support\Facades\Schema::hasTable('operational_alerts')?\App\Http\Controllers\NotificationCenterController::unreadCount($pwaCompany->id,auth()->user()):0)
+      <a class="ops-tool v12-bell" href="{{ route('notifications.index') }}" aria-label="مركز الإشعارات، {{ $v12Unread }} غير مقروء" title="مركز الإشعارات"><x-ops-icon name="bell" />@if($v12Unread)<span>{{ min($v12Unread,99) }}</span>@endif</a>
+     @endif
+     {{-- V10-F01 + V12: shown only when the browser allows installation; hidden once installed. --}}
+     <button class="pwa-install-btn" id="pwaInstallBtn" type="button" hidden><x-ops-icon name="install" /> تنزيل تطبيق عصب سوفت{{ $pwaName?' — '.$pwaName:'' }}</button>
      <button class="ops-tool theme-toggle" id="themeToggle" type="button" aria-label="تبديل المظهر" aria-pressed="false" title="تبديل المظهر">
       <x-ops-icon name="moon" class="ops-icon-dark" /><x-ops-icon name="sun" class="ops-icon-light" />
      </button>

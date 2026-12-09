@@ -39,12 +39,28 @@ class MaintenanceController extends CompanyBaseController
     public function index(Request $request)
     {
         $this->canView();
-        $f = $request->validate(['mine' => ['nullable', 'boolean'], 'priority' => ['nullable', Rule::in(['low', 'medium', 'high', 'urgent'])],
-            'show' => ['nullable', Rule::in(['open', 'all'])]]);
+        $c = $this->companyId();
+        $f = $request->validate([
+            'mine' => ['nullable', 'boolean'], 'priority' => ['nullable', Rule::in(['low', 'medium', 'high', 'urgent', 'urgent_high'])],
+            'show' => ['nullable', Rule::in(['open', 'all'])], 'status' => ['nullable', Rule::in(['open', 'overdue', 'completed'])],
+            'property_id' => ['nullable', 'integer', Rule::exists('properties', 'id')->where('company_id', $c)],
+            'unit_id' => ['nullable', 'integer', Rule::exists('units', 'id')->where('company_id', $c)],
+            'from' => ['nullable', 'date_format:Y-m-d'], 'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
+        ]);
         $q = $this->scoped()->with(['property:id,name', 'unit:id,code', 'contact:id,name', 'assignee:id,name']);
         if (!empty($f['mine'])) $q->where('assigned_to', auth()->id());
-        if (!empty($f['priority'])) $q->where('priority', $f['priority']);
-        if (($f['show'] ?? 'open') === 'open') $q->where(fn ($w) => $w->whereIn('status', MaintenanceTicket::OPEN_STATUSES)->orWhere('closed_at', '>=', now()->subDays(7)));
+        if (!empty($f['property_id'])) { $this->assertPropertyVisible((int) $f['property_id']); $q->where('property_id', $f['property_id']); }
+        if (!empty($f['unit_id'])) $q->where('unit_id', $f['unit_id']);
+        if (($f['priority'] ?? null) === 'urgent_high') $q->whereIn('priority', ['urgent', 'high']);
+        elseif (!empty($f['priority'])) $q->where('priority', $f['priority']);
+        if (($f['status'] ?? null) === 'open') $q->whereIn('status', MaintenanceTicket::OPEN_STATUSES);
+        elseif (($f['status'] ?? null) === 'overdue') $q->whereIn('status', MaintenanceTicket::OPEN_STATUSES)->whereNotNull('due_on')->whereDate('due_on', '<', today());
+        elseif (($f['status'] ?? null) === 'completed') $q->whereIn('status', ['resolved', 'closed'])->whereNotNull('closed_at');
+        elseif (($f['show'] ?? 'open') === 'open') $q->where(fn ($w) => $w->whereIn('status', MaintenanceTicket::OPEN_STATUSES)->orWhere('closed_at', '>=', now()->subDays(7)));
+        if (($f['status'] ?? null) === 'completed') {
+            if (!empty($f['from'])) $q->where('closed_at', '>=', $f['from'].' 00:00:00');
+            if (!empty($f['to'])) $q->where('closed_at', '<=', $f['to'].' 23:59:59');
+        }
         $tickets = $q->orderByRaw("case priority when 'urgent' then 0 when 'high' then 1 when 'medium' then 2 else 3 end")->orderBy('due_on')->orderByDesc('id')->limit(300)->get()->groupBy('status');
         $counts = $this->scoped()->selectRaw('status, count(*) c')->groupBy('status')->pluck('c', 'status');
         return view('maintenance.index', ['tickets' => $tickets, 'counts' => $counts, 'filters' => $f, 'labels' => MaintenanceTicket::statusLabels()]);

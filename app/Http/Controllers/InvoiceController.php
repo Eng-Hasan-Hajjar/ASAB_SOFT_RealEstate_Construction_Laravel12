@@ -8,10 +8,31 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 class InvoiceController extends CompanyBaseController {
  private function canWrite():void {abort_unless(in_array($this->role(),['company_admin','manager','accountant'],true),403);}
- public function index(){ $q=Invoice::where('company_id',$this->companyId())->with(['contact','payments']);
+ public function index(Request $request){
+  $c=$this->companyId();
+  $filters=$request->validate([
+   'status'=>['nullable',Rule::in(['open','overdue','due_soon','collectable','unpaid','partially_paid','paid','void'])],
+   'property_id'=>['nullable','integer',Rule::exists('properties','id')->where('company_id',$c)],
+   'unit_id'=>['nullable','integer',Rule::exists('units','id')->where('company_id',$c)],
+   'due_from'=>['nullable','date_format:Y-m-d'],'due_to'=>['nullable','date_format:Y-m-d','after_or_equal:due_from'],
+  ]);
+  $q=Invoice::where('company_id',$c)->with(['contact','payments','lease.unit']);
   // V11-P3 privacy: property-scoped staff list only invoices of granted properties.
   if(($ids=$this->restrictedPropertyIds())!==null)$q->whereHas('lease.unit',fn($u)=>$u->whereIn('property_id',$ids));
-  $invoices=$q->latest('id')->paginate(12);return view('invoices.index',compact('invoices')); }
+  if(!empty($filters['property_id'])){$this->assertPropertyVisible((int)$filters['property_id']);$q->whereHas('lease.unit',fn($u)=>$u->where('property_id',$filters['property_id']));}
+  if(!empty($filters['unit_id']))$q->whereHas('lease',fn($l)=>$l->where('unit_id',$filters['unit_id']));
+  if(!empty($filters['due_from']))$q->whereDate('due_on','>=',$filters['due_from']);
+  if(!empty($filters['due_to']))$q->whereDate('due_on','<=',$filters['due_to']);
+  match($filters['status']??null){
+   'open'=>$q->whereIn('status',['unpaid','partially_paid']),
+   'overdue'=>$q->whereIn('status',['unpaid','partially_paid'])->whereDate('due_on','<',today()),
+   'due_soon'=>$q->whereIn('status',['unpaid','partially_paid'])->whereDate('due_on','>=',today())->whereDate('due_on','<=',today()->addDays(7)),
+   'collectable'=>$q->whereNotIn('status',['void']),
+   null=>null,
+   default=>$q->where('status',$filters['status']),
+  };
+  $invoices=$q->latest('id')->paginate(12)->withQueryString();return view('invoices.index',compact('invoices','filters'));
+ }
  public function create(Request $request){$this->canWrite();$c=$this->companyId();$contacts=Contact::where('company_id',$c)->orderBy('name')->get();$leases=Lease::where('company_id',$c)->whereIn('status',['active','ended'])->orderBy('contract_number')->get();return view('invoices.create',compact('contacts','leases'));}
  public function store(Request $request){
   $this->canWrite();$c=$this->companyId();$data=$request->validate([

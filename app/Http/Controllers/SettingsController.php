@@ -53,10 +53,13 @@ class SettingsController extends CompanyBaseController
             'city' => ['nullable', 'string', 'max:100'], 'address' => ['nullable', 'string', 'max:255'],
             'tax_number' => ['nullable', 'string', 'max:60'], 'commercial_register' => ['nullable', 'string', 'max:60'],
             'document_footer' => ['nullable', 'string', 'max:500'],
+            'app_name' => ['nullable', 'string', 'max:80'],
             // Raster images only: SVG can carry script and is refused.
             'logo' => ['nullable', 'file', 'mimes:png,jpg,jpeg,webp', 'max:1024', 'dimensions:max_width=2000,max_height=2000'],
             'remove_logo' => ['nullable', 'boolean'],
         ]);
+        $appName = trim((string) ($data['app_name'] ?? ''));
+        unset($data['app_name']);
         $before = $company->only(array_keys($data));
         if ($request->hasFile('logo')) {
             $name = 'company-logos/'.$company->id.'-'.Str::random(12).'.'.$request->file('logo')->extension();
@@ -68,6 +71,7 @@ class SettingsController extends CompanyBaseController
         }
         unset($data['logo'], $data['remove_logo']);
         $company->update($data);
+        $company->putSettings(['branding.app_name' => $appName !== '' ? $appName : $company->name]);
         Audit::record('updated', 'companies', $company->id, 'تعديل بيانات الشركة وهويتها', null, $before, $company->only(array_keys($before)));
         return redirect()->route('settings.index', ['tab' => 'company'])->with('success', 'تم حفظ بيانات الشركة.');
     }
@@ -87,10 +91,19 @@ class SettingsController extends CompanyBaseController
         $data = $request->validate([
             'construction' => ['nullable', 'boolean'], 'crm' => ['nullable', 'boolean'], 'maintenance_portal' => ['nullable', 'boolean'],
             'lease_alert_days' => ['required', 'integer', 'min:7', 'max:180'],
+            'expense_increase_percent' => ['nullable', 'numeric', 'min:1', 'max:1000'],
+            'expense_increase_minimum' => ['nullable', 'numeric', 'min:0', 'max:999999999999'],
+            'utility_increase_percent' => ['nullable', 'numeric', 'min:1', 'max:1000'],
+            'utility_increase_absolute' => ['nullable', 'numeric', 'min:0', 'max:999999999999'],
         ]);
         $company->putSettings([
             'modules.construction' => $request->boolean('construction'), 'modules.crm' => $request->boolean('crm'),
             'maintenance_portal' => $request->boolean('maintenance_portal'), 'lease_alert_days' => (int) $data['lease_alert_days'],
+            // Nullable for backwards-compatible V11 requests; retain the saved/default threshold when omitted.
+            'analytics.expense_increase_percent' => (float) ($data['expense_increase_percent'] ?? $company->setting('analytics.expense_increase_percent', 30)),
+            'analytics.expense_increase_minimum' => (float) ($data['expense_increase_minimum'] ?? $company->setting('analytics.expense_increase_minimum', 1000)),
+            'analytics.utility_increase_percent' => (float) ($data['utility_increase_percent'] ?? $company->setting('analytics.utility_increase_percent', 50)),
+            'analytics.utility_increase_absolute' => (float) ($data['utility_increase_absolute'] ?? $company->setting('analytics.utility_increase_absolute', 100)),
         ]);
         Audit::record('updated', 'company_settings', $company->id, 'تعديل الوحدات الاختيارية والتنبيهات');
         return redirect()->route('settings.index', ['tab' => 'modules'])->with('success', 'تم حفظ إعدادات الوحدات. البيانات السابقة للوحدات المعطلة تبقى محفوظة ومتاحة للقراءة.');

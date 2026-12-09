@@ -4,12 +4,16 @@
 <div class="page-heading"><div><span class="eyebrow">CASH & BANK CONTROL</span><h1>المالية، الصندوق والبنوك</h1><p>دفتر حركة مترابط: كل ريال مُحصّل أو مصروف موثّق في حساب، دون احتساب التحويل الداخلي إيراداً.</p></div><a href="{{ route('reports.index') }}" class="btn btn-dark">▥ التقارير الشهرية</a></div>
 <form class="period-toolbar panel" method="GET" action="{{ route('finance.index') }}">
  <div><label class="field-label">من تاريخ</label><input type="date" name="from" value="{{ $from }}"></div><div><label class="field-label">إلى تاريخ</label><input type="date" name="to" value="{{ $to }}"></div>
- <div><label class="field-label">الحساب</label><select name="account"><option value="">جميع الحسابات</option>@foreach($accounts as $acc)<option value="{{ $acc->id }}" @selected(($filter['account']??'')==$acc->id)>{{ $acc->name }}</option>@endforeach</select></div><button class="btn btn-primary">تحديث البيانات</button>
+ <div><label class="field-label">الحساب</label><select name="account"><option value="">جميع الحسابات</option>@foreach($accounts as $acc)<option value="{{ $acc->id }}" @selected(($filter['account']??'')==$acc->id)>{{ $acc->name }}</option>@endforeach</select></div>
+ <div><label class="field-label">الاتجاه</label><select name="direction"><option value="">الكل</option><option value="in" @selected(($filter['direction']??'')==='in')>وارد</option><option value="out" @selected(($filter['direction']??'')==='out')>صادر</option></select></div>
+ <div><label class="field-label">التصنيف</label><select name="category"><option value="">الكل</option>@foreach(['rent'=>'إيجار','maintenance'=>'صيانة','utilities'=>'مرافق','salary'=>'رواتب','supplies'=>'لوازم','commission'=>'عمولة','deposit'=>'تأمين','refund'=>'استرداد','general'=>'عام','other'=>'أخرى'] as $key=>$label)<option value="{{ $key }}" @selected(($filter['category']??'')===$key)>{{ $label }}</option>@endforeach</select></div>
+ @if(!empty($filter['property_id']))<input type="hidden" name="property_id" value="{{ $filter['property_id'] }}">@endif @if(!empty($filter['unit_id']))<input type="hidden" name="unit_id" value="{{ $filter['unit_id'] }}">@endif @if(!empty($filter['exclude_transfers']))<input type="hidden" name="exclude_transfers" value="1">@endif
+ <button class="btn btn-primary">تحديث البيانات</button>
 </form>
 <div class="finance-tiles"><div class="stat-card"><span>المقبوضات النقدية في الفترة</span><strong>{{ \App\Support\Workspace::company()->money($income) }}</strong><small class="muted">دون التحويلات الداخلية</small></div><div class="stat-card"><span>مصروفات الفترة (مدفوعة)</span><strong>{{ \App\Support\Workspace::company()->money($expense) }}</strong></div><div class="stat-card"><span>صافي التدفق النقدي</span><strong>{{ \App\Support\Workspace::company()->money($income-$expense) }}</strong><small class="muted">ليس صافي الربح المحاسبي</small></div></div>
 <div class="finance-account-grid">@forelse($accounts as $acc)
  <div class="finance-account"><div class="acc-symbol">{{ $acc->type==='cash'?'◉':'▤' }}</div><div><small>{{ $acc->type==='cash'?'صندوق نقدي':'حساب بنكي' }}</small><h3>{{ $acc->name }}</h3><strong>{{ \App\Support\Workspace::company()->money((float)$acc->opening_balance+(float)$acc->total_in-(float)$acc->total_out) }}</strong></div></div>
-@empty<div class="empty-small">لم تُضَف الحسابات بعد. أضف صندوقاً نقدياً وحساباً بنكياً للبدء.</div>@endforelse</div>
+@empty<div class="v12-empty-account"><strong>لا يوجد حساب مالي لاستقبال القيود</strong><p>أنشئ صندوقاً نقدياً أو حساباً بنكياً من نموذج «إضافة صندوق أو حساب بنكي» في هذه الصفحة، وراجع الرصيد الافتتاحي مع كشف الحساب قبل الحفظ. لن تُقبل دفعة فاتورة قبل اختيار حساب نشط.</p><a href="#add-financial-account" class="btn btn-outline">الانتقال إلى إضافة حساب</a></div>@endforelse</div>
 <div class="content-grid">
  <section class="panel"><div class="panel-head"><h3>تسجيل حركة مالية</h3><span class="tiny-label">عائد / مصروف / تحويل</span></div>
  @if(in_array(\App\Support\Workspace::role(),['company_admin','manager','accountant'],true))
@@ -25,7 +29,7 @@
  </form>
  @else<div class="empty-small">لديك صلاحية الاطلاع فقط.</div>@endif
  </section>
- <section class="panel"><div class="panel-head"><h3>إضافة صندوق أو حساب بنكي</h3></div>
+ <section class="panel" id="add-financial-account"><div class="panel-head"><h3>إضافة صندوق أو حساب بنكي</h3></div>
  @if(in_array(\App\Support\Workspace::role(),['company_admin','manager'],true))
   <form action="{{ route('finance.accounts.store') }}" method="POST" class="form-stack">@csrf
   <label class="field-label">اسم الحساب *</label><input name="name" placeholder="الصندوق الرئيسي / مصرف الراجحي" required><label class="field-label">النوع *</label><select name="type"><option value="cash">صندوق نقدي</option><option value="bank">حساب بنكي</option></select><label class="field-label">اسم البنك (إن وجد)</label><input name="bank_name" placeholder="الراجحي / الأهلي / ..."><label class="field-label">الرصيد الافتتاحي *</label><input type="number" step="0.001" name="opening_balance" value="0" required><small class="muted">أدخل الرصيد بعد مطابقة كشف البنك/الصندوق، ولا تعتمد المجاميع السابقة قبل تسويتها.</small><button type="submit" class="btn btn-outline">+ إضافة حساب</button></form>

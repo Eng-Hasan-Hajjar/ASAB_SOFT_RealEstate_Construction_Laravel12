@@ -11,10 +11,24 @@ class FinanceController extends CompanyBaseController {
  private function canWrite():void {abort_unless(in_array($this->role(),['company_admin','manager','accountant'],true),403);}
  public function index(Request $request){
   $c=$this->companyId();$from=$request->query('from',now()->startOfMonth()->toDateString());$to=$request->query('to',now()->toDateString());
-  $filter=$request->validate(['from'=>['date_format:Y-m-d'],'to'=>['date_format:Y-m-d','after_or_equal:from'],'account'=>['nullable','integer',Rule::exists('financial_accounts','id')->where('company_id',$c)]]);
+  $filter=$request->validate([
+   'from'=>['nullable','date_format:Y-m-d'],'to'=>['nullable','date_format:Y-m-d','after_or_equal:from'],
+   'account'=>['nullable','integer',Rule::exists('financial_accounts','id')->where('company_id',$c)],
+   'direction'=>['nullable',Rule::in(['in','out'])],
+   'category'=>['nullable',Rule::in(['rent','maintenance','utilities','salary','supplies','commission','deposit','refund','general','other'])],
+   'property_id'=>['nullable','integer',Rule::exists('properties','id')->where('company_id',$c)],
+   'unit_id'=>['nullable','integer',Rule::exists('units','id')->where('company_id',$c)],
+   'exclude_transfers'=>['nullable','boolean'],
+  ]);
   $from=$filter['from']??$from;$to=$filter['to']??$to;
   $base=LedgerEntry::where('company_id',$c)->whereBetween('posted_on',[$from,$to]);
+  if(($ids=$this->restrictedPropertyIds())!==null)$base->whereIn('property_id',$ids);
+  if(!empty($filter['property_id'])){$this->assertPropertyVisible((int)$filter['property_id']);$base->where('property_id',$filter['property_id']);}
+  if(!empty($filter['unit_id']))$base->where('unit_id',$filter['unit_id']);
   if(!empty($filter['account']))$base->where('financial_account_id',$filter['account']);
+  if(!empty($filter['direction']))$base->where('direction',$filter['direction'])->whereNull('transfer_group');
+  if(!empty($filter['category']))$base->where('category',$filter['category']);
+  if(!empty($filter['exclude_transfers']))$base->whereNull('transfer_group');
   $income=(clone $base)->where('direction','in')->whereNull('transfer_group')->sum('amount');
   $expense=(clone $base)->where('direction','out')->whereNull('transfer_group')->sum('amount');
   $entries=(clone $base)->with(['account','property','unit'])->orderByDesc('posted_on')->orderByDesc('id')->paginate(18)->withQueryString();

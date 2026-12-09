@@ -23,6 +23,7 @@
     @foreach(['name'=>'اسم الشركة *','phone'=>'الهاتف','email'=>'البريد الإلكتروني','city'=>'المدينة','address'=>'العنوان','tax_number'=>'الرقم الضريبي','commercial_register'=>'السجل التجاري'] as $f=>$label)
       <div><label class="field-label" for="co_{{ $f }}">{{ $label }}</label><input id="co_{{ $f }}" name="{{ $f }}" value="{{ old($f,$company->$f) }}" @if($f==='name') required @endif @disabled(!$isAdmin) @if(in_array($f,['email','phone','tax_number','commercial_register'])) dir="ltr" @endif></div>
     @endforeach
+    <div class="v11-span-2"><label class="field-label" for="co_app_name">اسم التطبيق لهذه الشركة</label><input id="co_app_name" name="app_name" maxlength="80" value="{{ old('app_name',$company->setting('branding.app_name',$company->name)) }}" @disabled(!$isAdmin)><small class="tiny-label">يظهر في manifest واسم زر التثبيت كـ «عصب سوفت — الاسم». لا يغيّر هوية عصب سوفت أو بيانات الشركة القانونية.</small></div>
     <div class="v11-span-2"><label class="field-label" for="co_footer">تذييل المستندات المطبوعة</label><input id="co_footer" name="document_footer" maxlength="500" value="{{ old('document_footer',$company->document_footer) }}" @disabled(!$isAdmin)></div>
     <div><label class="field-label" for="co_logo">الشعار (PNG/JPG/WebP حتى 1MB)</label><input id="co_logo" type="file" name="logo" accept="image/png,image/jpeg,image/webp" @disabled(!$isAdmin)>
       @if($company->documentLogoPath())<p><img src="{{ route('settings.logo') }}" alt="الشعار الحالي" style="max-height:60px"></p><label><input type="checkbox" name="remove_logo" value="1" @disabled(!$isAdmin)> إزالة الشعار</label>@endif</div>
@@ -116,6 +117,13 @@
     <label class="v11-switch"><input type="checkbox" name="maintenance_portal" value="1" @checked($company->setting('maintenance_portal')) @disabled(!$isAdmin)>
       <span><b>طلبات الصيانة من المستأجرين عبر رقم الجوال</b><small>صفحة عامة يدخل فيها المستأجر رقم جواله المسجل ورقم عقده الساري للتحقق قبل تسجيل الطلب. الرابط: <code dir="ltr">{{ route('maintenance.portal',$company->slug) }}</code></small></span></label>
     <div style="max-width:260px"><label class="field-label" for="alertDays">التنبيه قبل انتهاء العقد (أيام)</label><input id="alertDays" type="number" name="lease_alert_days" min="7" max="180" value="{{ $company->setting('lease_alert_days') }}" @disabled(!$isAdmin)></div>
+    <fieldset class="v12-thresholds" @disabled(!$isAdmin)><legend>عتبات التحليل والتنبيه الداخلي</legend>
+      <div><label class="field-label" for="expensePercent">زيادة المصروف (%)</label><input id="expensePercent" type="number" step="0.1" min="1" max="1000" name="expense_increase_percent" value="{{ old('expense_increase_percent',$company->setting('analytics.expense_increase_percent',30)) }}"></div>
+      <div><label class="field-label" for="expenseMinimum">الحد الأدنى للزيادة ({{ $company->currency }})</label><input id="expenseMinimum" type="number" step="0.001" min="0" name="expense_increase_minimum" value="{{ old('expense_increase_minimum',$company->setting('analytics.expense_increase_minimum',1000)) }}"></div>
+      <div><label class="field-label" for="utilityPercent">تفاوت الاستهلاك (%)</label><input id="utilityPercent" type="number" step="0.1" min="1" max="1000" name="utility_increase_percent" value="{{ old('utility_increase_percent',$company->setting('analytics.utility_increase_percent',50)) }}"></div>
+      <div><label class="field-label" for="utilityAbsolute">الحد الأدنى لتفاوت الاستهلاك</label><input id="utilityAbsolute" type="number" step="0.001" min="0" name="utility_increase_absolute" value="{{ old('utility_increase_absolute',$company->setting('analytics.utility_increase_absolute',100)) }}"></div>
+      <p class="tiny-label">تعمل العتبات على بيانات الشركة فقط. تفاوت الاستهلاك يحتاج أربعة أشهر مكتملة، وهو مؤشر مراجعة وليس اتهاماً أو حكماً آلياً.</p>
+    </fieldset>
     <div class="v11-switch" aria-disabled="true"><input type="checkbox" disabled aria-label="الرصيد المقدم"><span><b>الأرصدة الدائنة والدفعات المقدمة — غير مفعّل</b><small>يحتاج قراراً محاسبياً معتمداً من صاحب المشروع. حالياً يُرفض أي مبلغ يتجاوز المستحق، ولا تُنشأ فواتير وهمية.</small></span></div>
     @if($isAdmin)<button class="btn btn-primary" type="submit">حفظ الإعدادات</button>@endif
   </form>

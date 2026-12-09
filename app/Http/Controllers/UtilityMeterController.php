@@ -36,6 +36,7 @@ class UtilityMeterController extends CompanyBaseController
         $filters = $request->validate([
             'utility_type' => ['nullable', Rule::in(Meter::TYPES)],
             'property_id' => ['nullable', 'integer', Rule::exists('properties', 'id')->where('company_id', $c)],
+            'unit_id' => ['nullable', 'integer', Rule::exists('units', 'id')->where('company_id', $c)],
         ]);
         $meters = PropertyAccess::scopeByPropertyId(
             Meter::where('company_id', $c)->with(['unit', 'property'])->withMax('readings', 'reading_date'),
@@ -43,6 +44,7 @@ class UtilityMeterController extends CompanyBaseController
         )
             ->when($filters['utility_type'] ?? null, fn ($q, $type) => $q->utility($type))
             ->when($filters['property_id'] ?? null, fn ($q, $id) => $q->where('property_id', $id))
+            ->when($filters['unit_id'] ?? null, fn ($q, $id) => $q->where('unit_id', $id))
             ->latest('id')->paginate(12)->withQueryString();
         $properties = PropertyAccess::scopeProperties(Property::where('company_id', $c), $request->user())->orderBy('name')->get(['id', 'name']);
         return view('meters.index', [

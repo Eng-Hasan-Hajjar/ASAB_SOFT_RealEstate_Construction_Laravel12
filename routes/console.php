@@ -36,3 +36,6 @@ Artisan::command('asab:reconcile-payments {companyId} {--apply}',function () {
 // V10-F07 — scheduled daily full backup at 03:00 (per-company exports are run on demand).
 // The scheduler itself must be invoked by the server cron: * * * * * php artisan schedule:run
 \Illuminate\Support\Facades\Schedule::command('asab:backup')->dailyAt('03:00')->withoutOverlapping()->onOneServer();
+
+// V12 — internal alert projection only; no email/SMS and no changes to financial source records.
+\Illuminate\Support\Facades\Schedule::command('asab:generate-alerts')->hourly()->withoutOverlapping()->onOneServer();

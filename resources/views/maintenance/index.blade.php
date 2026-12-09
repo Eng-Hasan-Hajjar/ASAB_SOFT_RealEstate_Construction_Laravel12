@@ -13,6 +13,15 @@
   <a class="v11-chip {{ ($filters['priority']??'')==='urgent'?'is-on':'' }}" href="{{ route('maintenance.index',['priority'=>'urgent']) }}">العاجلة</a>
   <a class="v11-chip {{ ($filters['show']??'')==='all'?'is-on':'' }}" href="{{ route('maintenance.index',['show'=>'all']) }}">الكل</a>
 </nav>
+<form class="v12-filterbar" method="GET" action="{{ route('maintenance.index') }}">
+ <input type="hidden" name="show" value="all">
+ @if(!empty($filters['property_id']))<input type="hidden" name="property_id" value="{{ $filters['property_id'] }}">@endif
+ @if(!empty($filters['unit_id']))<input type="hidden" name="unit_id" value="{{ $filters['unit_id'] }}">@endif
+ <label>نطاق الطلبات<select name="status"><option value="">الحالة الافتراضية</option><option value="open" @selected(($filters['status']??'')==='open')>مفتوحة</option><option value="overdue" @selected(($filters['status']??'')==='overdue')>متأخرة</option><option value="completed" @selected(($filters['status']??'')==='completed')>مكتملة</option></select></label>
+ <label>الأولوية<select name="priority"><option value="">الكل</option>@foreach(['urgent_high'=>'عالية وعاجلة','urgent'=>'عاجلة','high'=>'عالية','medium'=>'متوسطة','low'=>'منخفضة'] as $key=>$label)<option value="{{ $key }}" @selected(($filters['priority']??'')===$key)>{{ $label }}</option>@endforeach</select></label>
+ <label>إغلاق من<input type="date" name="from" value="{{ $filters['from']??'' }}"></label><label>إغلاق إلى<input type="date" name="to" value="{{ $filters['to']??'' }}"></label>
+ <button class="btn btn-primary">تطبيق</button><a class="btn btn-link" href="{{ route('maintenance.index') }}">مسح</a>
+</form>
 <div class="v11-board">
 @foreach($labels as $status=>$label)
   <section class="panel" aria-labelledby="col-{{ $status }}">

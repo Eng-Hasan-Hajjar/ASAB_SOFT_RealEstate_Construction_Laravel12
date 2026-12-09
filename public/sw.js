@@ -12,12 +12,13 @@
  *  - CACHE_VERSION is bumped per release; activation deletes older caches,
  *    which is the cache-update mechanism between releases.
  */
-const CACHE_VERSION = 'asab-static-v10.0.0';
+const CACHE_VERSION = 'asab-static-v12.0.0';
 const STATIC_ASSETS = [
   '/assets/css/app.css',
   '/assets/css/asab-v6.css',
   '/assets/css/asab-v7.css',
   '/assets/css/asab-v10.css',
+  '/assets/css/asab-v12.css',
   '/assets/js/app.js',
   '/assets/js/asab-v6.js',
   '/assets/js/asab-v10.js',

@@ -1,5 +1,64 @@
 # ASAB SOFT REAL ESTATE — PROJECT STATE
 
+## الحالة الحالية — V12 Smart Analytics & Operations
+
+Date: 2026-12-08
+Project: ASAB SOFT Real Estate / Construction — Laravel 12
+Task / version: V12 Smart Analytics & Operations
+Base branch & commit: `main @ c3ba7231f76047a96652c89644ce2f36a2a4b4db` (`v11`)
+Deployment status: لم تُنشر الحزمة، ولم يُنفذ Push أو Merge أو Production migration.
+
+### User-approved decisions
+
+- التطوير فوق أحدث `main` الفعلي مع الحفاظ على V11، وليس إنشاء مشروع جديد.
+- بيانات داخلية مخولة فقط؛ لا AI خارجي أو API مدفوع أو بيانات Production.
+- التحليلات المالية لـ`company_admin`, `manager`, `accountant`؛ و`agent/viewer` محرومان منها.
+- استخدام `Unit::scopeOccupancy()` والفلتر الفعلي `f[status]=available`.
+- فصل تقدير العدادات ومصروف المشاريع عن القيود النقدية، واستبعاد التحويلات الداخلية.
+- لا تغيير لـ`InvoicePaymentPoster` أو `QuickReceiptController` أو reversal postings.
+- التسليم ZIP Patch بالملفات الكاملة الجديدة/المعدلة فقط؛ الاختبار البصري المحلي الشامل يجريه المستخدم.
+
+### Implemented changes
+
+- لوحة إحصائيات وروابط أدلة بفلاتر الفترة والعقار والوحدة، مع `unit_scope` للوحدة المحددة.
+- تحليل deterministic يوضح النتيجة والمقارنة والثقة والإجراء والدليل ورسالة نقص البيانات.
+- مركز تنبيهات داخلي للفواتير والعقود والصيانة والمصروفات والاستهلاك؛ deduplication وحل تلقائي وحالة مستقلة لكل مستخدم.
+- استهلاك وتكلفة تقديرية، ورقابة مالية من القيود المرحلة، ومقارنات متساوية الفترة.
+- اسم تطبيق وManifest ديناميكي لكل شركة مع حدود المتصفح ومنع cache للبيانات الديناميكية.
+- فلاتر أدلة وتحسين إرشاد الحساب المالي الفارغ، دون استبدال أنظمة V11.
+
+### Changed/new files
+
+القائمة الكاملة وأسباب التعديل في `V12_CHANGED_FILES.md`. الأساس يشمل 20 ملفاً معدلاً و20 ملف كود/اختبار جديداً، ثم وثائق التسليم وسجل الحالة. لم تتغير dependencies أو `.env`.
+
+### Verification (commands, results, screenshots)
+
+- PHP فعلي `8.4.15`، Laravel `12.72.0`، SQLite in-memory.
+- `V12SmartAnalyticsTest`: نجاح `9 tests, 50 assertions`.
+- توافق V10/V11 المستهدف: نجاح `58 tests, 607 assertions`.
+- Full Suite: `198 tests, 1900 assertions, 2 errors` فقط بسبب غياب Sodium في PHP الثابت المعزول؛ لم يُسجل نجاحاً كاملاً.
+- نجح `php -l` على 38 ملف PHP متغيراً، و`php artisan view:cache`، وRoute registration، و`node --check public/sw.js`، و`git diff --check`.
+- لا لقطات Responsive جديدة ولا ادعاء تجربة بصرية شاملة؛ لم تُختبر MySQL/MariaDB أو أجهزة PWA.
+
+### Known limitations / unresolved issues
+
+- التفاصيل الدقيقة في `V12_REQUIREMENTS_STATUS.md`: لا فلتر مدينة مستقل، ولا مخطط اتجاه جديد للعدادات، ولا ميزانيات جديدة، ولا تنبيهات اشتراكات مالك المنصة أو الرصيد السالب، ولا شعار شركة مخصص في Manifest.
+- خطآ Sodium يحتاجان إعادة تشغيل محلية على PHP يتضمن الامتداد.
+- يلزم الاختبار المحلي البصري والوظيفي وMySQL/MariaDB قبل أي نشر.
+- لم يُنفذ نشر أو دمج أو حذف بيانات أو تغيير DNS/SSL/Production.
+
+### Next action
+
+تطبيق الحزمة على بيئة محلية مطابقة/مدموجة بعناية، تنفيذ `php artisan migrate` بعد النسخة الاحتياطية، ثم اتباع `V12_LOCAL_TEST_CHECKLIST_AR.md` ومراجعة `TEST_REPORT.md` قبل طلب موافقة نشر مستقلة.
+
+### Reference documents
+
+`README_V12_AR.md`, `README_INSTALL.md`, `CHANGELOG.md`, `V12_REQUIREMENTS_STATUS.md`, `V12_CHANGED_FILES.md`, `V12_LOCAL_TEST_CHECKLIST_AR.md`, `TEST_REPORT.md`.
+
+---
+
+## السجل السابق — Homepage Responsive & Visual Recovery V2
+
 آخر تحديث: 2026-12-03  
 الحالة: اكتمل تنفيذ واختبار حزمة Homepage Responsive & Visual Recovery V2، وهي جاهزة للتثبيت اليدوي؛ لم تُنشر ولم تُدفع إلى GitHub.
 

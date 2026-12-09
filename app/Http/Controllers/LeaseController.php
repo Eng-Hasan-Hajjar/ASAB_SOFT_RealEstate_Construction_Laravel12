@@ -10,21 +10,35 @@ use Illuminate\Validation\ValidationException;
 class LeaseController extends CompanyBaseController {
  private function canWrite():void {abort_unless(in_array($this->role(),['company_admin','manager','agent'],true),403);}
  public function index(Request $request){
-  $c=$this->companyId();$f=$request->validate(['alert'=>['nullable',Rule::in(['expiring','expired_open','upcoming'])]]);
+  $c=$this->companyId();$f=$request->validate([
+   'alert'=>['nullable',Rule::in(['current','expiring','expired_open','upcoming','cancelled','renewals'])],
+   'property_id'=>['nullable','integer',Rule::exists('properties','id')->where('company_id',$c)],
+   'unit_id'=>['nullable','integer',Rule::exists('units','id')->where('company_id',$c)],
+   'from'=>['nullable','date_format:Y-m-d'],'to'=>['nullable','date_format:Y-m-d','after_or_equal:from'],
+  ]);
   $days=(int)\App\Support\Workspace::company()->setting('lease_alert_days',45);$today=today()->toDateString();
   $q=Lease::where('company_id',$c)->with(['unit.property','contact']);
   if(($ids=$this->restrictedPropertyIds())!==null)$q->whereHas('unit',fn($u)=>$u->whereIn('property_id',$ids)); // V11-P3 privacy
-  // V11-F20: lease alerts — expiring soon, past end date but not closed, starting soon.
+  if(!empty($f['property_id'])){$this->assertPropertyVisible((int)$f['property_id']);$q->whereHas('unit',fn($u)=>$u->where('property_id',$f['property_id']));}
+  if(!empty($f['unit_id']))$q->where('unit_id',$f['unit_id']);
+  // V11-F20 + V12 drill-down: every alert is also a reproducible record-list filter.
   $scopes=[
+   'current'=>fn($q)=>$q->current(),
    'expiring'=>fn($q)=>$q->where('status','active')->whereDate('ends_on','>=',$today)->whereDate('ends_on','<=',today()->addDays($days)->toDateString()),
    'expired_open'=>fn($q)=>$q->where('status','active')->whereDate('ends_on','<',$today),
    'upcoming'=>fn($q)=>$q->where('status','active')->whereDate('starts_on','>',$today),
+   'cancelled'=>fn($q)=>$q->where('status','cancelled'),
+   'renewals'=>fn($q)=>$q->whereNotNull('renewed_from_id'),
   ];
   $base=fn()=>($ids=$this->restrictedPropertyIds())!==null?Lease::where('company_id',$c)->whereHas('unit',fn($u)=>$u->whereIn('property_id',$ids)):Lease::where('company_id',$c);
-  $counts=collect($scopes)->map(fn($fn)=>$fn($base())->count());
+  $counts=collect($scopes)->except('renewals')->map(fn($fn)=>$fn($base())->count());
   if(!empty($f['alert']))$scopes[$f['alert']]($q);
+  if(($f['alert']??null)==='renewals'){
+   if(!empty($f['from']))$q->where('created_at','>=',$f['from'].' 00:00:00');
+   if(!empty($f['to']))$q->where('created_at','<=',$f['to'].' 23:59:59');
+  }
   $leases=$q->latest('id')->paginate(12)->withQueryString();$alert=$f['alert']??null;
-  return view('leases.index',compact('leases','counts','alert','days'));
+  return view('leases.index',compact('leases','counts','alert','days','f'));
  }
  public function create(Request $request){ $this->canWrite();$c=$this->companyId();$units=Unit::where('company_id',$c)->with('property')->withOccupancy()->orderBy('code')->get();$contacts=Contact::where('company_id',$c)->where('type','tenant')->orderBy('name')->get();$prefill=$request->validate(['unit_id'=>['nullable','integer'],'contact_id'=>['nullable','integer']]);return view('leases.create',compact('units','contacts','prefill'));}
  public function store(Request $request){

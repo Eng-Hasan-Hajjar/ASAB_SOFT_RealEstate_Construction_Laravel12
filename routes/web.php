@@ -47,6 +47,20 @@ Route::middleware(['auth','active'])->group(function(){
   Route::get('/property-explorer/{property}',[\App\Http\Controllers\PropertyExplorerController::class,'show'])->whereNumber('property')->name('explorer.show');
   Route::get('/workspace-gallery/{image}',[\App\Http\Controllers\PropertyExplorerController::class,'image'])->whereNumber('image')->name('explorer.image');
   Route::get('/dashboard',[DashboardController::class,'index'])->name('dashboard');
+  Route::get('/app-manifest.webmanifest',[\App\Http\Controllers\PwaController::class,'manifest'])->name('pwa.manifest');
+  // V12 — read-only analytics, explainable internal insights and per-user operational alerts.
+  Route::get('/analytics',[\App\Http\Controllers\AnalyticsController::class,'index'])->name('analytics.index');
+  Route::get('/analytics/insights',[\App\Http\Controllers\AnalyticsController::class,'insights'])->name('analytics.insights');
+  Route::middleware('role:company_admin,manager,accountant')->group(function(){
+   Route::get('/analytics/finance',[\App\Http\Controllers\AnalyticsController::class,'finance'])->name('analytics.finance');
+   Route::get('/analytics/collections',[\App\Http\Controllers\AnalyticsController::class,'collections'])->name('analytics.collections');
+  });
+  Route::get('/notifications',[\App\Http\Controllers\NotificationCenterController::class,'index'])->name('notifications.index');
+  Route::post('/notifications/generate',[\App\Http\Controllers\NotificationCenterController::class,'generate'])->middleware('role:company_admin')->name('notifications.generate');
+  Route::patch('/notifications/{alert}/read',[\App\Http\Controllers\NotificationCenterController::class,'read'])->whereNumber('alert')->name('notifications.read');
+  Route::patch('/notifications/{alert}/unread',[\App\Http\Controllers\NotificationCenterController::class,'unread'])->whereNumber('alert')->name('notifications.unread');
+  Route::patch('/notifications/{alert}/archive',[\App\Http\Controllers\NotificationCenterController::class,'archive'])->whereNumber('alert')->name('notifications.archive');
+  Route::patch('/notifications/{alert}/unarchive',[\App\Http\Controllers\NotificationCenterController::class,'unarchive'])->whereNumber('alert')->name('notifications.unarchive');
   Route::get('/asab/history/rentals',[AsabImportedHistoryController::class,'rentals'])->name('asab.history.rentals');
   Route::middleware('role:company_admin,manager,accountant')->get('/asab/history/finance',[AsabImportedHistoryController::class,'finance'])->name('asab.history.finance');
   Route::middleware('role:company_admin,manager,accountant')->group(function(){
