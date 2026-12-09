@@ -1,3 +1,39 @@
+# TEST REPORT — V13 (post-meeting 2026-12-09)
+
+Base: `main @ afd96ee758872e32d8fd6929fc0088f28d8429e8`. Environment: Linux sandbox, PHP 8.3.6 (sodium, sqlite, gd, mbstring), Composer, Node 22. **No MariaDB/MySQL, no browser.**
+
+## Commands actually run
+| Command | Result |
+|---|---|
+| `git clone … && git rev-parse HEAD && git log -3 --oneline` | `afd96ee v12`, `c3ba723 v11`, `8e3f2a8 v11` |
+| `composer install` | OK |
+| `php -l` on every new/modified PHP file | no syntax errors |
+| `php vendor/bin/phpunit` (full suite, SQLite in-memory, includes the new migration) | **OK (206 tests, 2067 assertions)** — 198 pre-existing V10/V11/V12 tests + 8 new V13 tests |
+| `php vendor/bin/phpunit tests/Feature/V13PropertyOperationsTest.php` | OK (8 tests) |
+| `php artisan view:cache` | all Blade templates compile |
+| `php artisan route:list` | 211 routes registered |
+| `git diff --check` | clean |
+| `node --check public/assets/js/asab-v13.js` | OK |
+
+## V13 automated scenarios (`tests/Feature/V13PropertyOperationsTest.php`)
+1. Rent 2500 paid 1000 + 1500 via Quick Receipt with no manual invoice → one due, paid; commission 1000 + deposit 1500 as separate balances; revenue 3500, deposit liability 1500, rent category 2500; deposit over-refund refused, full refund → liability 0, operating expense 0.
+2. Commission receipt without lease/invoice; double submit → one voucher; print has no "فاتورة"; void → reversing entry, revenue nets to 0; second void refused.
+3. Electricity (property), maintenance (ticket → unit), office (general): one ledger entry each, right place on property/unit files, unit of another property refused, general scope list.
+4. Company isolation: show/void/foreign account/foreign property/operations page → 404 or validation error.
+5. Worker without login, WhatsApp normalisation, guard assignment, field worker sees only own tasks/tickets, 403 on finance/vouchers/dashboard, cannot report on non-assigned property.
+6. Contract template approval requirements, frozen clauses unchanged by v2, approved version immutable, internal print disclaimer, Ejar reference validation.
+7. Ticket form rejects unit of another property; dependent unit attributes rendered; maintenance board/ops page load.
+8. Owner trust money not revenue and not over-paid; approval threshold (pending → manager approve); advance payment refused while policy is off.
+
+## Not tested (must be checked locally)
+- Migration and queries on **MariaDB/MySQL** (locking behaviour, JSON column, index names).
+- Visual check (RTL, dark/light, mobile), keyboard navigation of folded menu groups, `asab-v13.js` behaviour in a real browser.
+- PDF rendering (mPDF) of the new voucher and lease prints; pre-printed paper templates (not added for direct vouchers).
+- Real file uploads on Windows paths (attachments, Ejar PDF).
+- Scheduled alert command over real data volumes.
+
+---
+
 # V12 Test Report — النتائج الفعلية
 
 تاريخ التحقق: 2026-12-08
