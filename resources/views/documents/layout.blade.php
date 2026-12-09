@@ -59,7 +59,7 @@
     <img src="{{ ($pdfMode ?? false) ? $logo : ($company?->documentLogoPath() && auth()->check() ? route('settings.logo') : asset('assets/images/brand.svg')) }}" alt="">
     <div>
      <b style="font-size:17px;color:#0B2439">{{ $company->name ?? 'عصب سوفت' }}</b><br>
-     <span style="font-size:11px;color:#66798c">ASAB SOFT · إدارة العقارات والمقاولات</span>
+     <span style="font-size:11px;color:#66798c">ASAB SOFT · إدارة الأملاك والعقارات</span>
     </div>
    </div>
    <div class="doc-company">

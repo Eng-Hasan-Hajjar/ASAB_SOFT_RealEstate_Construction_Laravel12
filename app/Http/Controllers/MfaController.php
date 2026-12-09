@@ -39,7 +39,7 @@ class MfaController extends Controller
         $request->session()->regenerate();
         $user->forceFill(['last_login_at' => now()])->save();
         Audit::record('login', 'users', $user->id, 'تسجيل دخول بتحقق ثنائي', $user->company_id);
-        return redirect()->intended($user->isPlatformOwner() ? route('platform.index') : route('dashboard'));
+        return redirect()->intended($user->isPlatformOwner() ? route('platform.index') : ($user->role === 'field_worker' ? route('field.index') : route('dashboard')));
     }
 
     private function pending(Request $request): ?User

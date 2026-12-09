@@ -14,4 +14,10 @@ class Property extends Model {
  public function units() {return $this->hasMany(Unit::class);}
  public function meters(){return $this->hasMany(Meter::class);}
  public function deletedBy(){return $this->belongsTo(User::class,'deleted_by');}
+ // V13 — guards/workers history, maintenance and direct vouchers of the property.
+ public function workerAssignments(){return $this->hasMany(WorkerAssignment::class)->orderByDesc('starts_on');}
+ public function activeWorkerAssignments(){return $this->hasMany(WorkerAssignment::class)->whereNull('ends_on');}
+ public function tickets(){return $this->hasMany(MaintenanceTicket::class);}
+ public function vouchers(){return $this->hasMany(Voucher::class);}
+ public function owner(){return $this->belongsTo(Contact::class,'owner_contact_id');}
 }

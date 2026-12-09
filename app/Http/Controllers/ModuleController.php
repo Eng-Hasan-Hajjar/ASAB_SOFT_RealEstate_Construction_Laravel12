@@ -35,9 +35,12 @@ class ModuleController extends CompanyBaseController {
  private function optionsFor(string $source):array {
   $c=$this->companyId();
   if ($source==='users') return User::where('company_id',$c)->where('is_active',true)->orderBy('name')->pluck('name','id')->all();
+  // V13: workers (guards/technicians) may have no login; only active ones are offered.
+  if ($source==='workers') return \App\Models\Worker::where('company_id',$c)->where('status','active')->orderBy('name')->get(['id','name','job_role'])->mapWithKeys(fn($w)=>[$w->id=>$w->name.' — '.$w->roleLabel()])->all();
   $def=ModuleRegistry::get($source);
   $q=$def['model']::where('company_id',$c);
   if ($source==='properties') PropertyAccess::scopeProperties($q,auth()->user());
+  if ($source==='units') PropertyAccess::scopeByPropertyId($q,auth()->user()); // V13: unit pickers respect grants too
   $column=match($source){'units'=>'code','projects'=>'name',default=>'name'};
   return $q->orderBy($column)->pluck($column,'id')->all();
  }
@@ -200,7 +203,7 @@ class ModuleController extends CompanyBaseController {
    $raw=$fieldName==='identity_reference' && !in_array($this->role(),['company_admin','manager'],true) ? 'محجوب وفق صلاحيات الوصول' : ($module==='units' && $fieldName==='status' ? Unit::statusLabels()[$item->occupancy_status] : $item->{$fieldName});
    if($field['type']==='relation' && $raw!==null){
     $source=$field['source'];
-    $model=$source==='users'?User::class:ModuleRegistry::get($source)['model'];
+    $model=match($source){'users'=>User::class,'workers'=>\App\Models\Worker::class,default=>ModuleRegistry::get($source)['model']};
     $related=$model::where('company_id',$this->companyId())->find($raw);
     $column=match($source){'units'=>'code',default=>'name'};
     $raw=$related?->{$column}??'غير متوفر';
@@ -264,7 +267,7 @@ class ModuleController extends CompanyBaseController {
     case 'number':$r[]='numeric';$r[]='between:-10,100000000';break;
     case 'select':$r[]=Rule::in(array_keys($field['options']));break;
     case 'relation':
-     $table=$field['source']==='users'?'users':(new (ModuleRegistry::get($field['source'])['model']))->getTable();
+     $table=match($field['source']){'users'=>'users','workers'=>'workers',default=>(new (ModuleRegistry::get($field['source'])['model']))->getTable()};
      $r[]='integer';$r[]=Rule::exists($table,'id')->where(fn($q)=>$q->where('company_id',$company));break;
    }
    if($key==='identity_reference' && !in_array($this->role(),['company_admin','manager'],true)) continue;

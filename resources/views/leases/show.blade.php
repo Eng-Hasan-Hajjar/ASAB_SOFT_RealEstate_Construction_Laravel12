@@ -1,14 +1,17 @@
 @extends('layouts.app')
 @section('title','تفاصيل عقد الإيجار')
 @section('content')
-<div class="page-heading"><div><span class="eyebrow">LEASE DETAILS</span><h1>{{ $record->contract_number }}</h1><p>تفاصيل العقد وحركة الفواتير المرتبطة به.</p></div><div class="doc-actions">@if(in_array(\App\Support\Workspace::role(),['company_admin','manager','accountant'],true)){{-- V10-F03 --}}<a class="btn btn-outline" target="_blank" href="{{ route('documents.lease',$record) }}"><x-ops-icon name="printer" /> طباعة العقد</a><a class="btn btn-outline" target="_blank" href="{{ route('documents.lease',['lease'=>$record,'pdf'=>1]) }}"><x-ops-icon name="download" /> PDF</a>@endif<a href="{{ route('leases.index') }}" class="btn btn-outline">العودة للعقود</a></div></div>
+<div class="page-heading"><div><span class="eyebrow">LEASE DETAILS</span><h1>{{ $record->contract_number }}</h1><p>تفاصيل العقد ومستحقاته الإيجارية؛ السعي والتأمين يظهران منفصلين.</p></div><div class="doc-actions">@if(in_array(\App\Support\Workspace::role(),['company_admin','manager','accountant'],true)){{-- V10-F03 --}}<a class="btn btn-outline" target="_blank" href="{{ route('documents.lease',$record) }}"><x-ops-icon name="printer" /> طباعة نسخة داخلية</a>@if($record->ejar_document_path)<a class="btn btn-outline" target="_blank" href="{{ route('leases.ejar.document',$record->id) }}">نسخة إيجار الرسمية المحفوظة</a>@endif<a class="btn btn-outline" target="_blank" href="{{ route('documents.lease',['lease'=>$record,'pdf'=>1]) }}"><x-ops-icon name="download" /> PDF</a>@endif<a href="{{ route('leases.index') }}" class="btn btn-outline">العودة للعقود</a></div></div>
 <div class="content-grid"><section class="panel detail-panel"><h3>بيانات العقد</h3><dl class="details-list"><div><dt>المستأجر</dt><dd>{{ $record->contact?->name }}</dd></div><div><dt>العقار / الوحدة</dt><dd>{{ $record->unit?->property?->name }} / {{ $record->unit?->code }}</dd></div><div><dt>بداية العقد</dt><dd>{{ $record->starts_on }}</dd></div><div><dt>انتهاء العقد</dt><dd>{{ $record->ends_on }}</dd></div><div><dt>قيمة الدفعة الواحدة</dt><dd>{{ \App\Support\Workspace::company()->money($record->rent_amount) }}</dd></div><div><dt>التأمين</dt><dd>{{ \App\Support\Workspace::company()->money($record->deposit) }}</dd></div><div><dt>دورية السداد</dt><dd>{{ \App\Services\LeaseSchedule::CYCLE_LABELS[$record->billing_cycle]??$record->billing_cycle }}</dd></div><div><dt>قيمة العقد الإجمالية</dt><dd>{{ $record->contract_value!==null ? \App\Support\Workspace::company()->money($record->contract_value) : 'تُثبَّت عند توليد الجدول' }}</dd></div>@if($record->renewedFrom)<div><dt>تجديد للعقد</dt><dd><a href="{{ route('leases.show',$record->renewedFrom) }}">{{ $record->renewedFrom->contract_number }}</a></dd></div>@endif<div><dt>الحالة</dt><dd><span class="status-pill">{{ ['draft'=>'مسودة','active'=>'نشط','upcoming'=>'مجدول','ended'=>'منتهي','cancelled'=>'ملغي'][$record->effective_status] ?? $record->effective_status }}</span></dd></div></dl>
 @if(in_array(\App\Support\Workspace::role(),['company_admin','manager','agent'],true)&&in_array($record->status,['active','draft'],true))<form method="POST" action="{{ route('leases.close',$record) }}" class="js-confirm" data-confirm="هل تريد إغلاق العقد؟" style="margin-top:20px">@csrf @method('PATCH')<button class="btn btn-outline" type="submit">إنهاء / إغلاق العقد</button></form>@endif</section>
 <section class="panel detail-panel">
 @if(in_array(\App\Support\Workspace::role(),['company_admin','manager','agent'],true)&&$record->status==='draft'&&$record->billing_cycle!=='custom')
 <form method="POST" action="{{ route('leases.activate',$record) }}">@csrf @method('PATCH')<button class="btn btn-primary">اعتماد العقد والتأكد من عدم التعارض</button></form>
 @endif
-<h3>الفواتير المرتبطة</h3><div class="simple-list">@forelse($record->invoices as $i)<a href="{{ route('invoices.show',$i) }}" class="simple-row"><span class="list-avatar">＄</span><div><b>{{ $i->number }}</b><small>{{ $i->due_on }} · {{ $i->status }}</small></div><span>{{ \App\Support\Workspace::company()->money($i->amount) }}</span></a>@empty<div class="empty-small">لا توجد فواتير بعد.</div>@endforelse</div></section></div>
+<h3>المستحقات الإيجارية</h3><div class="simple-list">@forelse($record->invoices as $i)<a href="{{ route('invoices.show',$i) }}" class="simple-row"><span class="list-avatar">＄</span><div><b>{{ $i->number }}</b><small>{{ $i->due_on }} · {{ $i->status }}</small></div><span>{{ \App\Support\Workspace::company()->money($i->amount) }}</span></a>@empty<div class="empty-small">لا توجد مستحقات صادرة بعد. يمكن قبض الإيجار من «سند قبض سريع» وسيُصدر المستحق من جدول العقد تلقائياً.</div>@endforelse</div>
+@if(in_array(\App\Support\Workspace::role(),['company_admin','manager','accountant'],true))<p style="margin-top:10px"><a class="btn btn-primary" href="{{ route('quick-receipt.index',['contact'=>$record->contact_id]) }}">سند قبض إيجار لهذا العقد</a></p>@endif
+</section></div>
+@include('leases.v13-panels')
 
 @php
   $role=\App\Support\Workspace::role();$company=\App\Support\Workspace::company();
@@ -38,7 +41,7 @@
      <td>
       @if($i->invoice)<a href="{{ route('invoices.show',$i->invoice) }}">{{ $i->invoice->number }}</a>
       @elseif($i->status==='scheduled' && $canIssue && in_array($record->status,['active','ended'],true))
-       <form method="POST" action="{{ route('leases.installments.invoice',[$record,$i]) }}" class="inline-form">@csrf<button class="table-action" type="submit">إصدار فاتورة</button></form>
+       <form method="POST" action="{{ route('leases.installments.invoice',[$record,$i]) }}" class="inline-form">@csrf<button class="table-action" type="submit">إصدار المستحق</button></form>
       @else — @endif
      </td>
     </tr>

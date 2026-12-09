@@ -11,7 +11,10 @@ return [
  'properties'=>['title'=>'العقارات والمباني','singular'=>'عقار','model'=>App\Models\Property::class,'icon'=>'building','description'=>'سجل الأصول العقارية في السعودية والبحرين','fields'=>[
   'name'=>$t('اسم العقار',true),'category'=>$s('تصنيف العقار',['residential'=>'سكني','commercial'=>'تجاري','mixed'=>'متعدد الاستخدامات','land'=>'أرض']),
   'country_code'=>$s('الدولة',['SA'=>'السعودية','BH'=>'البحرين']),'city'=>$t('المدينة',true),'district'=>$t('الحي'),'address'=>$t('العنوان التفصيلي'),
-  'area'=>$n('المساحة (م²)'),'status'=>$s('حالة العقار',['active'=>'نشط','under_maintenance'=>'تحت الصيانة','inactive'=>'غير نشط']),'description'=>$a('الوصف والملاحظات')],
+  'area'=>$n('المساحة (م²)'),'status'=>$s('حالة العقار',['active'=>'نشط','under_maintenance'=>'تحت الصيانة','inactive'=>'غير نشط']),
+  // V13: who the company is for this property, and the owner (when the company manages for someone else).
+  'company_capacity'=>$s('صفة الشركة في العقار',['owner'=>'الشركة مالكة / مستثمرة','manager'=>'مدير أملاك لحساب مالك','broker'=>'وسيط فقط'],false),
+  'owner_contact_id'=>$r('المالك (جهة اتصال)','contacts'),'description'=>$a('الوصف والملاحظات')],
   'columns'=>['name','city','country_code','category','status']],
  'units'=>['title'=>'الوحدات العقارية','singular'=>'وحدة','model'=>App\Models\Unit::class,'icon'=>'door','description'=>'الشقق والمحلات والمكاتب وتوافرها','fields'=>[
   'property_id'=>$r('العقار','properties',true),'code'=>$t('رقم / رمز الوحدة',true),'type'=>$s('نوع الوحدة',['apartment'=>'شقة','villa'=>'فيلا','office'=>'مكتب','shop'=>'محل','warehouse'=>'مستودع','other'=>'أخرى']),
@@ -26,16 +29,23 @@ return [
   'country_code'=>$s('الدولة',['SA'=>'السعودية','BH'=>'البحرين'],false),'notes'=>$a('ملاحظات داخلية')],
   'columns'=>['name','type','nationality','phone','email','city']],
  'tickets'=>['title'=>'طلبات الصيانة','singular'=>'طلب صيانة','model'=>App\Models\MaintenanceTicket::class,'icon'=>'wrench','description'=>'متابعة البلاغات والتكليفات والمواعيد','fields'=>[
-  'title'=>$t('عنوان البلاغ',true),'property_id'=>$r('العقار','properties',true),'unit_id'=>$r('الوحدة','units'),'contact_id'=>$r('مقدم الطلب','contacts'),
-  'assigned_to'=>$r('الموظف المسؤول','users'),'priority'=>$s('الأولوية',['low'=>'منخفضة','medium'=>'متوسطة','high'=>'عالية','urgent'=>'عاجلة']),
-  'status'=>$s('الحالة',['open'=>'جديد','in_progress'=>'قيد المعالجة','waiting'=>'بانتظار طرف آخر','resolved'=>'مكتمل','closed'=>'مغلق']),
-  'due_on'=>$d('تاريخ الاستحقاق'),'description'=>$a('تفاصيل البلاغ')],
-  'columns'=>['title','property_id','priority','status','due_on']],
- 'contractors'=>['title'=>'المقاولون والموردون','singular'=>'مقاول','model'=>App\Models\Contractor::class,'icon'=>'hardhat','description'=>'شركاء التنفيذ والموردون الفنيون','fields'=>[
+  'title'=>$t('عنوان البلاغ',true),'property_id'=>$r('العقار','properties',true),'unit_id'=>$r('الوحدة (اختياري — الأجزاء المشتركة بدون وحدة)','units'),'contact_id'=>$r('مقدم الطلب (جهة اتصال مسجلة)','contacts'),
+  // V13: reporter, category, executor/responsible worker (may have no login), schedule and costs.
+  'reporter_source'=>$s('مصدر البلاغ',['tenant'=>'مستأجر','guard'=>'حارس','staff'=>'موظف','manager'=>'مدير','phone_call'=>'اتصال هاتفي','whatsapp_future'=>'وكيل واتساب (مستقبلاً)'],false),
+  'reporter_name'=>$t('اسم مقدم البلاغ'),'reporter_phone'=>$t('هاتف مقدم البلاغ'),
+  'category'=>$s('نوع المشكلة',['plumbing'=>'سباكة','electrical'=>'كهرباء','ac'=>'تكييف','carpentry'=>'نجارة','painting'=>'دهان','cleaning'=>'نظافة','elevator'=>'مصاعد','safety'=>'سلامة','general'=>'عام'],false),
+  'assigned_to'=>$r('الموظف المسؤول (حساب دخول)','users'),'responsible_worker_id'=>$r('المسؤول الميداني / الحارس','workers'),'worker_id'=>$r('الفني المنفذ','workers'),
+  'priority'=>$s('الأولوية',['low'=>'منخفضة','medium'=>'متوسطة','high'=>'عالية','urgent'=>'عاجلة']),
+  'status'=>$s('الحالة',['open'=>'جديد','under_review'=>'قيد المراجعة','assigned'=>'مُسند','in_progress'=>'قيد التنفيذ','waiting'=>'بانتظار طرف آخر','resolved'=>'منجز','closed'=>'مغلق','cancelled'=>'ملغى']),
+  'scheduled_on'=>$d('موعد التنفيذ'),'due_on'=>$d('تاريخ الاستحقاق'),'estimated_cost'=>$m('التكلفة المتوقعة'),
+  'cost_bearer'=>$s('من يتحمل التكلفة',['company'=>'شركة الإدارة','owner'=>'المالك','tenant'=>'المستأجر (باتفاق موثق فقط)'],false),
+  'description'=>$a('تفاصيل البلاغ')],
+  'columns'=>['title','property_id','unit_id','category','worker_id','priority','status','due_on']],
+ 'contractors'=>['title'=>'المقاولون ومزودو الخدمات','singular'=>'مقاول','model'=>App\Models\Contractor::class,'icon'=>'hardhat','description'=>'شركاء التنفيذ والموردون الفنيون','fields'=>[
   'name'=>$t('اسم المقاول / المورد',true),'specialty'=>$t('التخصص'),'phone'=>$t('الهاتف'),
   'email'=>['label'=>'البريد الإلكتروني','type'=>'email'],'notes'=>$a('بيانات إضافية')],
   'columns'=>['name','specialty','phone','email']],
- 'projects'=>['title'=>'مشاريع المقاولات','singular'=>'مشروع','model'=>App\Models\ConstructionProject::class,'icon'=>'construction','description'=>'الميزانيات ومراحل التنفيذ ومراقبة الإنجاز','fields'=>[
+ 'projects'=>['title'=>'المشاريع والأعمال','singular'=>'مشروع','model'=>App\Models\ConstructionProject::class,'icon'=>'construction','description'=>'الميزانيات ومراحل التنفيذ ومراقبة الإنجاز','fields'=>[
   'code'=>$t('رمز المشروع',true),'name'=>$t('اسم المشروع',true),'type'=>$s('نوع المشروع',['general'=>'مقاولات عامة','construction'=>'بناء','fitout'=>'تشطيبات','renovation'=>'ترميم','maintenance'=>'صيانة','other'=>'أخرى']),
   'property_id'=>$r('العقار المرتبط','properties'),'contact_id'=>$r('العميل','contacts'),'location'=>$t('الموقع'),
   'budget'=>$m('الميزانية',true),'contract_value'=>$m('قيمة العقد',true),'starts_on'=>$d('تاريخ البدء'),'ends_on'=>$d('التسليم المتوقع'),

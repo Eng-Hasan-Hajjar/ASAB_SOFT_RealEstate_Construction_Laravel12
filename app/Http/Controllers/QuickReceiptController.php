@@ -113,7 +113,7 @@ class QuickReceiptController extends CompanyBaseController
     {
         $this->guard();
         $c = $this->companyId();
-        $contact = null; $leases = collect(); $invoices = collect(); $results = collect();
+        $contact = null; $leases = collect(); $invoices = collect(); $results = collect(); $issuable = collect();
         $term = trim((string) $request->query('q', ''));
         if ($request->filled('contact')) {
             $contact = Contact::where('company_id', $c)->findOrFail((int) $request->query('contact'));
@@ -121,6 +121,7 @@ class QuickReceiptController extends CompanyBaseController
             $leases = $this->leaseScope($c)->where('contact_id', $contact->id)->whereIn('status', ['active', 'ended'])
                 ->with('unit.property')->orderByDesc('starts_on')->get();
             $invoices = $this->openInvoices($c, $contact->id);
+            $issuable = $this->issuableInstallments($c, $leases);
         } elseif ($term !== '') {
             $results = $this->searchContacts($c, $term);
             if ($results->count() === 1) {
@@ -130,7 +131,28 @@ class QuickReceiptController extends CompanyBaseController
         $accounts = FinancialAccount::where('company_id', $c)->where('is_active', true)->orderBy('type')->orderBy('name')->get();
         $today = $this->todayLog($c);
         $idempotencyKey = (string) Str::uuid();
-        return view('quick-receipt.index', compact('contact', 'leases', 'invoices', 'results', 'term', 'accounts', 'today', 'idempotencyKey'));
+        $horizon = self::issueHorizon($c);
+        return view('quick-receipt.index', compact('contact', 'leases', 'invoices', 'results', 'term', 'accounts', 'today', 'idempotencyKey', 'issuable', 'horizon'));
+    }
+
+    /** V13: how far ahead a rent receipt may issue scheduled dues automatically (company setting, default 31 days). */
+    public static function issueHorizon(int $c): int
+    {
+        return max(0, min(366, (int) \App\Models\Company::find($c)?->setting('rent.issue_horizon_days', 31)));
+    }
+
+    /**
+     * V13: scheduled (not yet issued) installments of the tenant's approved leases that fall due within the horizon.
+     * Paying them issues the due from the lease schedule (LeaseSchedule::issueInvoice — the single, de-duplicated path),
+     * so the user never creates an invoice by hand and the rent balance moves exactly once.
+     */
+    private function issuableInstallments(int $c, Collection $leases): Collection
+    {
+        $ids = $leases->whereIn('status', ['active', 'ended'])->pluck('id');
+        if ($ids->isEmpty()) return collect();
+        return \App\Models\LeaseInstallment::where('company_id', $c)->whereIn('lease_id', $ids)->where('status', 'scheduled')
+            ->whereDate('due_on', '<=', today()->addDays(self::issueHorizon($c))->toDateString())
+            ->with('lease:id,contract_number,unit_id')->orderBy('due_on')->orderBy('sequence')->get();
     }
 
     /** JSON search used by the searchable dropdown (remote mode). */
@@ -160,6 +182,42 @@ class QuickReceiptController extends CompanyBaseController
         return $q->limit(100)->get();
     }
 
+    /**
+     * V13 — rent receipt without a manual invoice. Issues, in due order, the scheduled installments of ONE approved lease
+     * (within the issue horizon) until the open dues cover the amount. Runs inside the receipt transaction, so a failure
+     * rolls the issued dues back too. Anything beyond the horizon is refused: advance rent needs an approved policy.
+     * @return string[] numbers of the dues issued
+     */
+    private function issueDuesFor(int $c, Contact $contact, array $data): array
+    {
+        $open = $this->openInvoices($c, $contact->id, $data['lease_id'] ?? null);
+        $need = round((float) $data['amount'] - $open->sum('open_balance'), 3);
+        if ($need <= 0.0004) return [];   // existing dues already cover the amount — nothing to issue
+        $leaseQ = $this->leaseScope($c)->where('contact_id', $contact->id)->whereIn('status', ['active', 'ended']);
+        if (!empty($data['lease_id'])) $lease = (clone $leaseQ)->find($data['lease_id']);
+        else {
+            $cands = (clone $leaseQ)->whereHas('installments', fn ($i) => $i->where('status', 'scheduled'))->get();
+            if ($cands->count() > 1) throw ValidationException::withMessages(['lease_id' => 'للمستأجر أكثر من عقد بجدول دفعات: حدّد العقد لإصدار مستحقه.']);
+            $lease = $cands->first();
+        }
+        if (!$lease) throw ValidationException::withMessages(['lease_id' => 'لا يوجد عقد معتمد بجدول دفعات لإصدار المستحق منه. ولّد جدول الدفعات من صفحة العقد.']);
+        $issued = [];
+        $limit = today()->addDays(self::issueHorizon($c))->toDateString();
+        $rows = \App\Models\LeaseInstallment::where('company_id', $c)->where('lease_id', $lease->id)->where('status', 'scheduled')
+            ->whereDate('due_on', '<=', $limit)->orderBy('due_on')->orderBy('sequence')->lockForUpdate()->get();
+        foreach ($rows as $inst) {
+            if ($need <= 0.0004) break;
+            $invoice = \App\Services\LeaseSchedule::issueInvoice($lease, $inst);
+            $issued[] = $invoice->number;
+            $need = round($need - (float) $invoice->amount, 3);
+            Audit::record('created', 'invoices', $invoice->id, 'إصدار مستحق من جدول العقد عند القبض '.$invoice->number);
+        }
+        if ($need > 0.0004) {
+            throw ValidationException::withMessages(['amount' => 'المبلغ يتجاوز المستحقات الحالّة حتى '.$limit.' بمقدار '.number_format($need, 3).'. الدفعات المقدمة لفترات لاحقة تحتاج سياسة محاسبية معتمدة؛ لم يُسجل شيء.']);
+        }
+        return $issued;
+    }
+
     public function store(Request $request)
     {
         $this->guard();
@@ -177,6 +235,7 @@ class QuickReceiptController extends CompanyBaseController
             'reference' => ['nullable', 'string', 'max:120'],
             'notes' => ['nullable', 'string', 'max:1000'],
             'allocate_oldest' => ['nullable', 'boolean'],
+            'issue_dues' => ['nullable', 'boolean'],
         ]);
 
         // Idempotency: a repeated submit of the same form returns the receipt already posted.
@@ -200,6 +259,8 @@ class QuickReceiptController extends CompanyBaseController
                 // Serialise receipts of the same tenant BEFORE any read in this transaction, so the
                 // REPEATABLE READ snapshot is taken after the previous receipt has committed.
                 Contact::where('company_id', $c)->whereKey($contact->id)->lockForUpdate()->first();
+                $issued = !empty($data['issue_dues']) ? $this->issueDuesFor($c, $contact, $data) : [];
+                if ($issued) { $data['allocate_oldest'] = true; $data['invoice_ids'] = []; }
                 $open = $this->openInvoices($c, $contact->id, $data['lease_id'] ?? null);
                 if (!empty($data['invoice_ids'])) {
                     $chosen = collect($data['invoice_ids'])->map(fn ($v) => (int) $v);
@@ -229,7 +290,8 @@ class QuickReceiptController extends CompanyBaseController
                     'company_id' => $c, 'number' => 'TMP-'.Str::uuid(), 'idempotency_key' => $data['idempotency_key'],
                     'contact_id' => $contact->id, 'lease_id' => $data['lease_id'] ?? null,
                     'financial_account_id' => $data['financial_account_id'], 'amount' => $amount, 'paid_on' => $data['paid_on'],
-                    'method' => $data['method'], 'reference' => $data['reference'] ?? null, 'notes' => $data['notes'] ?? null,
+                    'method' => $data['method'], 'reference' => $data['reference'] ?? null,
+                    'notes' => trim(($data['notes'] ?? '').($issued ? ' [مستحقات صدرت من جدول العقد: '.implode('، ', $issued).']' : '')) ?: null,
                     'created_by' => auth()->id(),
                 ]);
                 $receipt->update(['number' => 'QR-'.$c.'-'.str_pad((string) $receipt->id, 6, '0', STR_PAD_LEFT)]);

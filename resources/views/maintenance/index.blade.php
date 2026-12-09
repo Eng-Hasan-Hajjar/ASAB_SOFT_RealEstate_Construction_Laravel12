@@ -4,7 +4,7 @@
 @php($canWrite=\App\Support\ModuleRegistry::canWrite(\App\Support\Workspace::role(),'tickets'))
 <div class="page-heading">
   <div><span class="eyebrow">MANAGED PROPERTY MAINTENANCE</span><h1>لوحة الصيانة</h1>
-  <p>صيانة العقارات المُدارة — منفصلة عن المقاولات والتشغيل التجاري. الصيانة الاعتيادية لا تُنشئ أي رسوم أو قيود مالية.</p></div>
+  <p>صيانة العقارات والوحدات المُدارة (ضمن العقارات والأملاك). الطلب نفسه لا يُنشئ رسوماً أو قيوداً؛ التكلفة الفعلية تُسجل بسند صرف مرتبط بالطلب مرة واحدة.</p></div>
   @if($canWrite)<a class="btn btn-primary" href="{{ route('modules.create','tickets') }}">+ طلب صيانة</a>@endif
 </div>
 <nav class="v11-chips" aria-label="تصفية الطلبات">
@@ -19,6 +19,9 @@
  @if(!empty($filters['unit_id']))<input type="hidden" name="unit_id" value="{{ $filters['unit_id'] }}">@endif
  <label>نطاق الطلبات<select name="status"><option value="">الحالة الافتراضية</option><option value="open" @selected(($filters['status']??'')==='open')>مفتوحة</option><option value="overdue" @selected(($filters['status']??'')==='overdue')>متأخرة</option><option value="completed" @selected(($filters['status']??'')==='completed')>مكتملة</option></select></label>
  <label>الأولوية<select name="priority"><option value="">الكل</option>@foreach(['urgent_high'=>'عالية وعاجلة','urgent'=>'عاجلة','high'=>'عالية','medium'=>'متوسطة','low'=>'منخفضة'] as $key=>$label)<option value="{{ $key }}" @selected(($filters['priority']??'')===$key)>{{ $label }}</option>@endforeach</select></label>
+ <label>نوع المشكلة<select name="category"><option value="">الكل</option>@foreach(\App\Models\MaintenanceTicket::CATEGORIES as $key=>$label)<option value="{{ $key }}" @selected(($filters['category']??'')===$key)>{{ $label }}</option>@endforeach</select></label>
+ <label>النطاق<select name="scope"><option value="">الكل</option><option value="common" @selected(($filters['scope']??'')==='common')>أجزاء مشتركة (بدون وحدة)</option><option value="unit" @selected(($filters['scope']??'')==='unit')>وحدة محددة</option></select></label>
+ @if(!empty($filters['worker_id']))<input type="hidden" name="worker_id" value="{{ $filters['worker_id'] }}">@endif
  <label>إغلاق من<input type="date" name="from" value="{{ $filters['from']??'' }}"></label><label>إغلاق إلى<input type="date" name="to" value="{{ $filters['to']??'' }}"></label>
  <button class="btn btn-primary">تطبيق</button><a class="btn btn-link" href="{{ route('maintenance.index') }}">مسح</a>
 </form>
@@ -30,7 +33,7 @@
       <a class="v11-ticket {{ in_array($t->priority,['urgent','high'],true)?'is-urgent':'' }}" href="{{ route('maintenance.show',$t->id) }}">
         <b>{{ $t->title }}</b>
         <small>{{ $t->property?->name }}{{ $t->unit ? ' / '.$t->unit->code : '' }}{{ $t->contact ? ' · '.$t->contact->name : '' }}</small>
-        <small>{{ $t->reference }} · {{ ['low'=>'منخفضة','medium'=>'متوسطة','high'=>'عالية','urgent'=>'عاجلة'][$t->priority] ?? $t->priority }}{{ $t->assignee ? ' · '.$t->assignee->name : ' · بدون مسؤول' }}{{ $t->source==='phone_portal' ? ' · عبر الجوال':'' }}</small>
+        <small>{{ $t->reference }} · {{ ['low'=>'منخفضة','medium'=>'متوسطة','high'=>'عالية','urgent'=>'عاجلة'][$t->priority] ?? $t->priority }}{{ $t->assignee ? ' · '.$t->assignee->name : ' · بدون مسؤول' }}{{ $t->worker ? ' · المنفذ: '.$t->worker->name : '' }}{{ $t->source==='phone_portal' ? ' · عبر الجوال':'' }}</small>
       </a>
     @empty
       <div class="empty-small">لا توجد طلبات.</div>

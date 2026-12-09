@@ -23,7 +23,7 @@ class AuthController extends Controller {
   }
   $request->session()->regenerate();
   $user->forceFill(['last_login_at'=>now()])->save();
-  return redirect()->intended($user->isPlatformOwner()?route('platform.index'):route('dashboard'));
+  return redirect()->intended($user->isPlatformOwner()?route('platform.index'):($user->role==='field_worker'?route('field.index'):route('dashboard')));
  }
  public function destroy(Request $request){Auth::logout();$request->session()->invalidate();$request->session()->regenerateToken();return redirect()->route('login');}
 }

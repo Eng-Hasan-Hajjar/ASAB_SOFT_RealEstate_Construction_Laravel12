@@ -15,10 +15,11 @@ class FinanceController extends CompanyBaseController {
    'from'=>['nullable','date_format:Y-m-d'],'to'=>['nullable','date_format:Y-m-d','after_or_equal:from'],
    'account'=>['nullable','integer',Rule::exists('financial_accounts','id')->where('company_id',$c)],
    'direction'=>['nullable',Rule::in(['in','out'])],
-   'category'=>['nullable',Rule::in(['rent','maintenance','utilities','salary','supplies','commission','deposit','refund','general','other'])],
+   'category'=>['nullable',Rule::in(\App\Support\FinanceClassification::filterCategories())],
    'property_id'=>['nullable','integer',Rule::exists('properties','id')->where('company_id',$c)],
    'unit_id'=>['nullable','integer',Rule::exists('units','id')->where('company_id',$c)],
    'exclude_transfers'=>['nullable','boolean'],
+   'class'=>['nullable',Rule::in(['revenue','expense','deposit','owner','advance','refund'])], // V13 drill-down by accounting class
   ]);
   $from=$filter['from']??$from;$to=$filter['to']??$to;
   $base=LedgerEntry::where('company_id',$c)->whereBetween('posted_on',[$from,$to]);
@@ -29,13 +30,16 @@ class FinanceController extends CompanyBaseController {
   if(!empty($filter['direction']))$base->where('direction',$filter['direction'])->whereNull('transfer_group');
   if(!empty($filter['category']))$base->where('category',$filter['category']);
   if(!empty($filter['exclude_transfers']))$base->whereNull('transfer_group');
+  if(!empty($filter['class']))\App\Support\FinanceClassification::scopeClass($base,$filter['class']);
   $income=(clone $base)->where('direction','in')->whereNull('transfer_group')->sum('amount');
   $expense=(clone $base)->where('direction','out')->whereNull('transfer_group')->sum('amount');
+  // V13: cash in/out is not all revenue/expense — deposits, owner trust money and refunds are shown apart.
+  $classes=\App\Support\FinanceClassification::totals(clone $base);
   $entries=(clone $base)->with(['account','property','unit'])->orderByDesc('posted_on')->orderByDesc('id')->paginate(18)->withQueryString();
   $accounts=FinancialAccount::where('company_id',$c)->withSum(['entries as total_in'=>fn($q)=>$q->where('direction','in')],'amount')->withSum(['entries as total_out'=>fn($q)=>$q->where('direction','out')],'amount')->orderBy('id')->get();
   $properties=Property::where('company_id',$c)->orderBy('name')->get();$units=Unit::where('company_id',$c)->with('property')->orderBy('code')->get();
   $contacts=Contact::where('company_id',$c)->orderBy('name')->limit(500)->get();
-  return view('finance.index',compact('accounts','entries','income','expense','from','to','filter','properties','units','contacts'));
+  return view('finance.index',compact('accounts','entries','income','expense','from','to','filter','properties','units','contacts','classes'));
  }
  public function account(Request $request){
   abort_unless(in_array($this->role(),['company_admin','manager'],true),403);
@@ -54,7 +58,7 @@ class FinanceController extends CompanyBaseController {
   $rules=[
    'financial_account_id'=>['required','integer',Rule::exists('financial_accounts','id')->where('company_id',$c)->where('is_active',true)],
    'direction'=>['required',Rule::in(['in','out','transfer'])],
-   'category'=>['required',Rule::in(['rent','maintenance','utilities','salary','supplies','commission','deposit','refund','general','other'])],
+   'category'=>['required',Rule::in(array_values(array_diff(\App\Support\FinanceClassification::filterCategories(),['transfer','reversal'])))],
    'amount'=>['required','numeric','gt:0','decimal:0,3'],'posted_on'=>['required','date_format:Y-m-d'],
    'property_id'=>['nullable','integer',Rule::exists('properties','id')->where('company_id',$c)],
    'unit_id'=>['nullable','integer',Rule::exists('units','id')->where('company_id',$c)],
@@ -65,7 +69,7 @@ class FinanceController extends CompanyBaseController {
   if($data['direction']==='transfer' && (int)$data['financial_account_id']===(int)$data['to_account_id'])throw ValidationException::withMessages(['to_account_id'=>'اختر حساباً مختلفاً للتحويل.']);
   if(!empty($data['unit_id'])){
    $unit=Unit::where('company_id',$c)->findOrFail($data['unit_id']);
-   if(!empty($data['property_id']) && $unit->property_id!==(int)$data['property_id'])throw ValidationException::withMessages(['unit_id'=>'الوحدة لا تتبع العقار المحدد.']);
+   if(!empty($data['property_id']) && (int)$unit->property_id!==(int)$data['property_id'])throw ValidationException::withMessages(['unit_id'=>'الوحدة لا تتبع العقار المحدد.']);
    $data['property_id']=$unit->property_id;
   }
   DB::transaction(function()use($data,$c){

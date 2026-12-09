@@ -4,9 +4,11 @@
  @if($module==='properties')
  <a class="btn btn-outline" target="_blank" href="{{ route('documents.property',$item) }}"><x-ops-icon name="printer" /> تقرير العقار</a>
  <a class="btn btn-outline" target="_blank" href="{{ route('documents.property',['property'=>$item,'pdf'=>1]) }}"><x-ops-icon name="download" /> PDF</a>
+ <a class="btn btn-primary" href="{{ route('operations.property',$item->id) }}"><x-ops-icon name="tools" /> الصيانة والسندات والتكاليف</a>
  @elseif($module==='units')
  <a class="btn btn-outline" target="_blank" href="{{ route('documents.unit',$item) }}"><x-ops-icon name="printer" /> تقرير الوحدة</a>
  <a class="btn btn-outline" target="_blank" href="{{ route('documents.unit',['unit'=>$item,'pdf'=>1]) }}"><x-ops-icon name="download" /> PDF</a>
+ <a class="btn btn-primary" href="{{ route('operations.unit',$item->id) }}"><x-ops-icon name="tools" /> الصيانة والسندات والتكاليف</a>
  @elseif($module==='contacts' && in_array(\App\Support\Workspace::role(),['company_admin','manager','accountant'],true))
  <a class="btn btn-outline" target="_blank" href="{{ route('documents.statement',$item) }}"><x-ops-icon name="printer" /> كشف حساب</a>
  <a class="btn btn-outline" target="_blank" href="{{ route('documents.statement',['contact'=>$item,'pdf'=>1]) }}"><x-ops-icon name="download" /> PDF</a>

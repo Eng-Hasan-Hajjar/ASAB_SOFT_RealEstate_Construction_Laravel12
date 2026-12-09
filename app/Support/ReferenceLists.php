@@ -22,6 +22,8 @@ final class ReferenceLists
         'projects.type' => ['module' => 'projects', 'field' => 'type', 'table' => 'construction_projects', 'title' => 'أنواع مشاريع المقاولات'],
         'expenses.category' => ['module' => 'expenses', 'field' => 'category', 'table' => 'project_expenses', 'title' => 'فئات مصروفات المشاريع'],
         'leads.interest' => ['module' => 'leads', 'field' => 'interest', 'table' => 'leads', 'title' => 'أنواع اهتمام العملاء المحتملين'],
+        // V13 — extra disbursement categories (posted to the ledger as "other" operating expense).
+        'vouchers.expense' => ['module' => 'vouchers', 'field' => 'kind', 'table' => 'vouchers', 'title' => 'تصنيفات إضافية لسند الصرف'],
     ];
     private const CACHE = 'v11.reference-values';
 
@@ -60,6 +62,7 @@ final class ReferenceLists
 
     public static function builtIn(string $listKey): array
     {
+        if ($listKey === 'vouchers.expense') return array_map(fn ($d) => $d[0], VoucherKinds::DISBURSEMENTS);
         $def = self::EXTENDABLE[$listKey];
         return config('modules.'.$def['module'].'.fields.'.$def['field'].'.options', []);
     }

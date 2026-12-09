@@ -32,14 +32,15 @@
  {{-- V11 UI: loaded last to resolve legacy app/V6/V7/V10 color collisions. --}}
  <link rel="stylesheet" href="{{ asset('assets/css/asab-v11-ui.css') }}?v=11.3">
  <link rel="stylesheet" href="{{ asset('assets/css/asab-v12.css') }}?v=12.0">
+ <link rel="stylesheet" href="{{ asset('assets/css/asab-v13.css') }}?v=13.0">
 </head>
 <body>
  <div class="shell" id="appShell">
   <div class="backdrop" id="navBackdrop"></div>
   <aside class="sidebar" id="sidebar">
-   <a href="{{ \App\Support\Workspace::ownerHome()?route('platform.index'):route('dashboard') }}" class="brand" aria-label="عصب سوفت · الصفحة الرئيسية">
+   <a href="{{ \App\Support\Workspace::ownerHome()?route('platform.index'):(\App\Support\Workspace::role()==='field_worker'?route('field.index'):route('dashboard')) }}" class="brand" aria-label="عصب سوفت · الصفحة الرئيسية">
     <span class="brand-mark"><img src="{{ asset('assets/images/brand.svg') }}" alt=""></span>
-    <span><strong>عصب سوفت</strong><small>ASAB SOFT · OPERATIONS</small></span>
+    <span><strong>عصب سوفت</strong><small>إدارة الأملاك والعقارات</small></span>
    </a>
    <div class="side-workspace">
     <div class="workspace-avatar">{{ \App\Support\Workspace::ownerHome()?'A':mb_substr(\App\Support\Workspace::company()?->name??'ع',0,1) }}</div>
@@ -53,36 +54,57 @@
     $wsCompany=$ownerHome?null:\App\Support\Workspace::company();
     $constructionOn=!$wsCompany||\App\Support\ModuleRegistry::enabled('projects');
     $crmOn=!$wsCompany||\App\Support\ModuleRegistry::enabled('leads');
-    // V11-F5: less-used sections fold away (they open automatically when they hold the current page).
-    $collapsible=['المقاولات والتشغيل التجاري','النمو والمعرفة','السجلات والمراجعة','إعدادات الإدارة'];
+    // V13 (meeting 2026-12-09): four primary entries stay open (by role); everything else folds away and opens on
+    // click or automatically when it holds the current page. Every old route stays reachable — only grouping/labels changed.
+    $financeManage=in_array($workspaceRole,['company_admin','manager'],true);
+    $collapsible=['التحليلات والإشعارات','الموظفون والحراس','التسويق والموقع','المشاريع والأعمال (وحدة اختيارية)','السجلات والمراجعة','إعدادات الإدارة'];
     $sections=$ownerHome ? ['إدارة المنصة'=>[
         ['platform.index','الشركات والعملاء','people','platform.*'],
-    ]] : [
-        'نظرة عامة'=>[['dashboard','لوحة المؤشرات','dashboard'],['analytics.index','الإحصائيات والتحليل الذكي','chart','analytics.*'],['notifications.index','مركز الإشعارات','bell','notifications.*'],['assistant.index','المساعد المحلي','spark','assistant.*']],
-        'العقارات والتأجير'=>[
+    ]] : ($workspaceRole==='field_worker' ? ['مهامي'=>[['field.index','مهامي وعقاراتي','check','field.*']]] : [
+        'الرئيسية'=>[['dashboard','لوحة المؤشرات','dashboard']],
+        'العقارات والوحدات'=>[
+            ['module:properties',null,'building'],['module:units',null,'door'],
             ['explorer.index','الواجهة التفاعلية','layers','explorer.*'],
+            // Maintenance belongs to property management, not to the optional projects module.
+            ...(isset($modules['tickets'])?[['maintenance.index','الصيانة','tools','maintenance.*']]:[]),
+            ['meters.index','العدادات والاستهلاك','chart','meters.*'],
+        ],
+        'المستأجرون والعقود'=>[
+            ['module:contacts',null,'people'],
+            ['leases.index','عقود الإيجار','document','leases.*'],
+            ['invoices.index','المستحقات الإيجارية','document','invoices.*'],
+            ...($financeVisible?[['commissions.index','السعي والعمولات','target','commissions.*'],['deposits.index','التأمينات والضمانات','shield','deposits.*']]:[]),
+            ['billing.index','توليد المستحقات الشهرية','calendar','billing.*'],
+            ['reservations.index','الحجوزات والإقامات القصيرة','calendar','reservations.*'],
+        ],
+        ...($financeVisible?['السندات'=>[
+            ['quick-receipt.index','سند قبض سريع (إيجار)','wallet','quick-receipt.*'],
+            ['vouchers.create','سند قبض مباشر (سعي/تأمين/أخرى)','wallet','vouchers.create',['type'=>'receipt']],
+            ['vouchers.create','سند صرف جديد','wallet','vouchers.create',['type'=>'disbursement']],
+            ['vouchers.index','سجل السندات','document','vouchers.index|vouchers.show'],
+        ]]:[]),
+        'الحركات المالية'=>[
+            ['finance.index','الحركات المالية (الصندوق والبنك)','wallet','finance.*'],
+            ['reports.index','التقارير المالية والتشغيلية','chart','reports.*'],
+            ...($financeVisible?[['analytics.finance','تحليل المقبوضات والمصروفات','chart','analytics.finance']]:[]),
+        ],
+        'التحليلات والإشعارات'=>[['analytics.index','الإحصائيات والتحليل الذكي','chart','analytics.index|analytics.insights|analytics.collections'],['notifications.index','مركز الإشعارات','bell','notifications.*'],['assistant.index','المساعد المحلي','spark','assistant.*']],
+        'الموظفون والحراس'=>[
+            ['workers.index','العاملون والحراس','people','workers.index|workers.show|workers.create|workers.edit'],
+            ['workers.tasks','مهام المباني','check','workers.tasks'],
+            ...($financeManage?[['staff.index','حسابات الدخول والصلاحيات','shield','staff.*']]:[]),
+        ],
+        'التسويق والموقع'=>[
             ['listings.index','إعلانات العقارات والموقع','globe','listings.*'],
             ['inquiries.index','استفسارات الزوار','mail','inquiries.*'],
-            ['module:properties',null,'building'],['module:units',null,'door'],['module:contacts',null,'people'],
-            ['leases.index','عقود الإيجار','document','leases.*'],
-            ['meters.index','عدادات الكهرباء والماء','chart','meters.*'],
-            ['reservations.index','الحجوزات والإقامات القصيرة','calendar','reservations.*'],
-            // V11-F25: managed-property maintenance lives with property management, not construction.
-            ...(isset($modules['tickets'])?[['maintenance.index','صيانة العقارات','tools','maintenance.*']]:[]),
-        ],
-        'المالية والتقارير'=>[
-            ...($financeVisible?[['quick-receipt.index','سند قبض سريع','wallet','quick-receipt.*']]:[]),
-            ['invoices.index','الفواتير','document','invoices.*'],
-            ['billing.index','توليد فواتير الإيجار الشهرية','calendar','billing.*'],
-            ['finance.index','الصندوق والبنوك (الحركات والمصروفات)','wallet','finance.*'],
-            ['reports.index','التقارير المالية والتشغيلية','chart','reports.*'],
+            ...($crmOn?[['module:leads',null,'target']]:[]),['module:knowledge',null,'book'],
         ],
         // V11-F30/F37: optional modules disappear from the menu when switched off (history stays readable from Settings).
-        ...($constructionOn?['المقاولات والتشغيل التجاري'=>[
+        // Legacy "construction" data and routes are untouched; only the visible label changed (final name: management decision).
+        ...($constructionOn?['المشاريع والأعمال (وحدة اختيارية)'=>[
             ['module:projects',null,'briefcase'],['module:tasks',null,'check'],['module:expenses',null,'wallet'],
             ['module:contractors',null,'people'],
         ]]:[]),
-        'النمو والمعرفة'=>[...($crmOn?[['module:leads',null,'target']]:[]),['module:knowledge',null,'book']],
         'السجلات والمراجعة'=>[
             ['asab.history.rentals','سجل الإيجارات التاريخي','history'],
             ...($financeVisible?[
@@ -90,33 +112,40 @@
                 ['imports.index','استيراد البيانات','upload','imports.*'],
             ]:[]),
             // V10-F06 / V10-F04 — audit trail & recycle bin (management only).
-            ...(in_array($workspaceRole,['company_admin','manager'],true)?[
+            ...($financeManage?[
                 ['activity-log.index','سجل النشاطات','shield','activity-log.*'],
                 ['trash.index','سلة المحذوفات','trash','trash.*'],
             ]:[]),
         ],
-        ...((in_array($workspaceRole,['company_admin','manager'],true))?['إعدادات الإدارة'=>[
-            ['settings.index','الإعدادات والتعريفات','settings','settings.*'],
+        ...($financeManage?['إعدادات الإدارة'=>[
+            ['settings.index','الإعدادات والتعريفات','settings','settings.index|settings.company|print-templates.*'],
+            ['contracts.index','قوالب بنود العقود','document','contracts.*'],
             ['support-access.index','الدعم الفني والوصول','shield','support-access.*'],
-            ['staff.index','الموظفون والصلاحيات','people','staff.*'],
         ]]:[]),
-    ];
+    ]);
    @endphp
    <nav class="side-nav" aria-label="القائمة الرئيسية">
+    @php
+     $navActive=function(array $l){
+      if(str_starts_with($l[0],'module:')) return request()->is('manage/'.substr($l[0],7).'*');
+      $params=$l[4]??[];
+      return request()->routeIs(...explode('|',$l[3]??$l[0])) && (empty($params['type']) || request()->route('type')===$params['type']);
+     };
+    @endphp
     @foreach($sections as $heading=>$links)
      @php($fold=in_array($heading,$collapsible,true))
-     @php($holdsActive=$fold && collect($links)->contains(fn($l)=>str_starts_with($l[0],'module:') ? request()->is('manage/'.substr($l[0],7).'*') : request()->routeIs(...explode('|',$l[3]??$l[0]))))
-     @if($fold)<details class="ops-nav-group ops-nav-fold" @if($holdsActive) open @endif><summary class="nav-heading">{{ $heading }}</summary>@else
+     @php($holdsActive=$fold && collect($links)->contains($navActive))
+     @if($fold)<details class="ops-nav-group ops-nav-fold" data-nav-key="{{ md5($heading) }}" @if($holdsActive) open @endif><summary class="nav-heading">{{ $heading }}</summary>@else
      <div class="ops-nav-group"><span class="nav-heading">{{ $heading }}</span>@endif
        @foreach($links as $link)
-        @php([$name,$label,$icon,$active]=$link+[3=>null])
+        @php([$name,$label,$icon]=$link)
         @if(str_starts_with($name,'module:'))
          @php($key=substr($name,7))
          @if(isset($modules[$key]))
-          <x-ops-nav :url="route('modules.index',$key)" :label="$modules[$key]['title']" :icon="$icon" :active="request()->is('manage/'.$key.'*')" />
+          <x-ops-nav :url="route('modules.index',$key)" :label="$modules[$key]['title']" :icon="$icon" :active="$navActive($link)" />
          @endif
         @else
-         <x-ops-nav :url="route($name)" :label="$label" :icon="$icon" :active="request()->routeIs(...explode('|',$active??$name))" />
+         <x-ops-nav :url="route($name,$link[4]??[])" :label="$label" :icon="$icon" :active="$navActive($link)" />
         @endif
        @endforeach
      @if($fold)</details>@else</div>@endif
@@ -131,14 +160,19 @@
      <x-ops-nav :url="route('profile.edit')" label="ملفي وأمان الحساب" icon="settings" :active="request()->routeIs('profile.*')" />
     </div>
    </nav>
-   <div class="sidebar-footer"><span class="live-dot"></span> منصة داخلية قابلة للتوسّع <small>v12.0 · Laravel 12</small></div>
+   <div class="sidebar-footer"><span class="live-dot"></span> منصة داخلية قابلة للتوسّع <small>v13.0 · Laravel 12</small></div>
   </aside>
   <div class="main-column">
    <header class="topbar">
     <div class="topbar-title"><button class="menu-btn" id="menuBtn" type="button" aria-label="فتح القائمة" aria-controls="sidebar" aria-expanded="true" title="طي أو فتح القائمة"><x-ops-icon name="menu" /></button>
     <span class="topbar-breadcrumb">عصب سوفت <em>/</em> @yield('title','لوحة العمليات')</span></div>
     <div class="topbar-actions">
-     @if($pwaCompany)
+     @if($pwaCompany && in_array(\App\Support\Workspace::role(),['company_admin','manager','accountant'],true))
+      {{-- V13: the two everyday actions are one click away for finance roles. --}}
+      <a class="btn btn-primary v13-quick" href="{{ route('quick-receipt.index') }}">سند قبض سريع</a>
+      <a class="btn btn-outline v13-quick" href="{{ route('vouchers.create','disbursement') }}">سند صرف جديد</a>
+     @endif
+     @if($pwaCompany && \App\Support\Workspace::role()!=='field_worker')
       @php($v12Unread=\Illuminate\Support\Facades\Schema::hasTable('operational_alerts')?\App\Http\Controllers\NotificationCenterController::unreadCount($pwaCompany->id,auth()->user()):0)
       <a class="ops-tool v12-bell" href="{{ route('notifications.index') }}" aria-label="مركز الإشعارات، {{ $v12Unread }} غير مقروء" title="مركز الإشعارات"><x-ops-icon name="bell" />@if($v12Unread)<span>{{ min($v12Unread,99) }}</span>@endif</a>
      @endif
@@ -178,7 +212,7 @@
     @if(session('success'))<div class="flash success" role="status">✓ {{ session('success') }}</div>@endif
     @if($errors->any())<div class="flash danger" role="alert"><b>يرجى مراجعة المدخلات:</b><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
     @yield('content')
-    <footer class="page-footer"><span>© {{ now()->year }} عصب سوفت | ASAB SOFT</span><span>حلول لإدارة العقارات والمقاولات · السعودية والبحرين</span></footer>
+    <footer class="page-footer"><span>© {{ now()->year }} عصب سوفت | ASAB SOFT</span><span>إدارة الأملاك والعقارات والتأجير والتحصيل والصيانة · السعودية والبحرين</span></footer>
    </main>
   </div>
  </div>
@@ -187,6 +221,7 @@
  {{-- V10: PWA registration, professional confirm modals, review-before-save, double-submit prevention. --}}
  <script src="{{ asset('assets/js/asab-v10.js') }}?v=10.0" defer></script>
  <script src="{{ asset('assets/js/asab-select.js') }}?v=11.2" defer></script>
+ <script src="{{ asset('assets/js/asab-v13.js') }}?v=13.0" defer></script>
  @stack('scripts')
 </body>
 </html>

@@ -75,7 +75,11 @@ class LeaseController extends CompanyBaseController {
   $renewals=Lease::where('company_id',$c)->where('renewed_from_id',$record->id)->get();
   $nextReservations=Reservation::where('company_id',$c)->where('unit_id',$record->unit_id)->whereIn('status',['pending','confirmed'])->whereDate('check_out','>',today()->toDateString())->orderBy('check_in')->take(5)->get();
   $alertDays=(int)\App\Support\Workspace::company()->setting('lease_alert_days',45);
-  return view('leases.show',compact('record','renewals','nextReservations','alertDays'));
+  // V13: commission, deposit and direct vouchers are shown SEPARATELY from rent; clause snapshot; Ejar reference.
+  $record->load(['commissions','securityDeposits','contractSnapshot','owner','vouchers'=>fn($q)=>$q->orderByDesc('id')->limit(30)]);
+  $templates=\App\Models\ContractTemplate::where('company_id',$c)->whereIn('status',['approved','pending_legal_approval'])->orderBy('name')->orderByDesc('version')->get();
+  $owners=\App\Models\Contact::where('company_id',$c)->where('type','owner')->orderBy('name')->limit(300)->get(['id','name']);
+  return view('leases.show',compact('record','renewals','nextReservations','alertDays','templates','owners'));
  }
  private function planner():void {abort_unless(in_array($this->role(),['company_admin','manager'],true),403,'تعديل جدول الدفعات متاح لمدير الشركة والمدير فقط.');}
  public function generateSchedule(int $lease){

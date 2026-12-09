@@ -6,6 +6,8 @@
 <form class="panel edit-panel js-review-form" method="POST" enctype="multipart/form-data" data-singular="{{ $def['singular'] }}" data-mode="{{ $item?'edit':'create' }}" action="{{ $item?route('modules.update',[$module,$item->id]):route('modules.store',$module) }}">@csrf @if($item)@method('PUT')@endif
 <div class="panel-head"><h3>البيانات الأساسية</h3><span class="tiny-label">{{ $def['singular'] }}</span></div>
 <div class="form-grid">
+{{-- V13: a unit picker next to a property picker only lists that property's units (asab-v13.js; server re-validates). --}}
+@php($unitOwner=isset($def['fields']['unit_id'],$def['fields']['property_id']) && ($def['fields']['unit_id']['source']??'')==='units' ? \App\Models\Unit::where('company_id',\App\Support\Workspace::companyId())->pluck('property_id','id') : collect())
 @foreach($def['fields'] as $name=>$field)
 @continue($name==='identity_reference' && !in_array(\App\Support\Workspace::role(),['company_admin','manager'],true))
 @php($val=old($name,$module==='units' && $name==='status' && $item && $item->occupancy_status==='available' ? 'available' : ($item?->{$name}??($prefill[$name]??null))))
@@ -14,10 +16,10 @@
 @if($field['type']==='textarea')
 <textarea id="{{ $name }}" name="{{ $name }}" rows="4" data-review-field data-label="{{ $field['label'] }}" @if($item) data-original="{{ $original }}" @endif {{ ($field['required']??false)?'required':'' }}>{{ $val }}</textarea>
 @elseif(in_array($field['type'],['select','relation'],true))
-<select id="{{ $name }}" name="{{ $name }}" data-review-field data-label="{{ $field['label'] }}" @if($item) data-original="{{ $original }}" @endif {{ ($field['required']??false)?'required':'' }} @if($field['type']==='relation') data-searchable @endif>
+<select id="{{ $name }}" name="{{ $name }}" data-review-field data-label="{{ $field['label'] }}" @if($item) data-original="{{ $original }}" @endif {{ ($field['required']??false)?'required':'' }} @if($field['type']==='relation') data-searchable @endif @if($name==='unit_id' && $unitOwner->isNotEmpty()) data-units-of="property_id" @endif>
 <option value="">— اختر —</option>
 @foreach(($field['type']==='select'?$field['options']:$options[$name]) as $key=>$label)
-<option value="{{ $key }}" @selected((string)$val===(string)$key)>{{ $label }}</option>
+<option value="{{ $key }}" @selected((string)$val===(string)$key) @if($name==='unit_id' && $unitOwner->has($key)) data-property="{{ $unitOwner[$key] }}" @endif>{{ $label }}</option>
 @endforeach
 </select>
 @else

@@ -33,6 +33,9 @@ class MaintenanceTicketObserver
     {
         if ($t->wasChanged('status')) $this->log($t, 'status', $t->getOriginal('status'), $t->status, request()?->input('event_note'));
         if ($t->wasChanged('assigned_to')) $this->log($t, 'assigned', null, null, 'تكليف: '.($t->assignee?->name ?? 'بدون مسؤول'));
+        // V13: executor / responsible worker (staff that may have no login).
+        if ($t->wasChanged('worker_id')) $this->log($t, 'assigned', null, null, 'المنفذ: '.($t->worker()->first()?->name ?? 'بدون منفذ'));
+        if ($t->wasChanged('responsible_worker_id')) $this->log($t, 'assigned', null, null, 'المسؤول/الحارس: '.($t->responsibleWorker()->first()?->name ?? 'بدون'));
     }
 
     private function log(MaintenanceTicket $t, string $event, ?string $from, ?string $to, ?string $note): void

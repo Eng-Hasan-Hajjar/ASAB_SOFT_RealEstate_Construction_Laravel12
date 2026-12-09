@@ -115,10 +115,10 @@
         <div class="banner-copy">
             <span class="badge-light">ASAB INTELLIGENCE</span>
             <h2>وضوح أكثر. قرارات أسرع.<br><span>منصة واحدة لكل أعمالك.</span></h2>
-            <p>تابع وحداتك وشؤون مستأجريك ومشاريع المقاولات من لوحة تحكم مترابطة.</p>
+            <p>تابع عقاراتك ووحداتك ومستأجريك وسنداتك وصيانتك من لوحة تحكم مترابطة.</p>
             <div class="banner-actions">
                 <a href="{{ route('modules.index', 'properties') }}" class="btn btn-mint">استعراض العقارات ←</a>
-                @if($constructionOn)<a href="{{ route('modules.index', 'projects') }}" class="btn btn-glass">مشاريع المقاولات</a>@endif
+                @if($constructionOn)<a href="{{ route('modules.index', 'projects') }}" class="btn btn-glass">المشاريع والأعمال</a>@endif
             </div>
         </div>
         <div class="banner-graphic" aria-hidden="true">
@@ -237,7 +237,7 @@
         @if($constructionOn)
         <section class="panel">
             <div class="panel-head">
-                <div><span class="eyebrow">PROJECTS</span><h3>تقدم مشاريع المقاولات</h3></div>
+                <div><span class="eyebrow">PROJECTS</span><h3>تقدم المشاريع والأعمال</h3></div>
                 <a href="{{ route('modules.index', 'projects') }}" class="text-link">عرض المشاريع ←</a>
             </div>
             @if ($projects->isEmpty())

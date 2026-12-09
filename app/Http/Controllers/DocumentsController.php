@@ -183,7 +183,7 @@ class DocumentsController extends CompanyBaseController
     {
         $this->financeOnly();
         $companyId = $this->companyId();
-        $record = Lease::where('company_id', $companyId)->with(['unit.property', 'contact'])->findOrFail($lease);
+        $record = Lease::where('company_id', $companyId)->with(['unit.property', 'contact', 'contractSnapshot', 'owner', 'commissions', 'securityDeposits', 'installments'])->findOrFail($lease);
         $this->assertPropertyVisible($record->unit?->property_id); // V11-P3 privacy
         $data = [
             'company' => \App\Support\Workspace::company(),

@@ -8,4 +8,5 @@ class LedgerEntry extends Model {
  public function property(){return $this->belongsTo(Property::class);}
  public function unit(){return $this->belongsTo(Unit::class);}
  public function contact(){return $this->belongsTo(Contact::class);}
+ public function voucher(){return $this->belongsTo(Voucher::class);}
 }

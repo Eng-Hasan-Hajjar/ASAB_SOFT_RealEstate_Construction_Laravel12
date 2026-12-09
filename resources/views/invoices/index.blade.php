@@ -1,7 +1,7 @@
 @extends('layouts.app')
-@section('title','الفواتير والتحصيل')
+@section('title','المستحقات الإيجارية')
 @section('content')
-<div class="page-heading"><div><span class="eyebrow">FINANCE / BILLING</span><h1>الفواتير والتحصيل</h1><p>إصدار الفواتير وتحصيل الدفعات وإظهار الرصيد المتبقي لكل فاتورة.</p></div>@if(in_array(\App\Support\Workspace::role(),['company_admin','manager','accountant'],true))<a href="{{ route('invoices.create') }}" class="btn btn-primary">+ فاتورة جديدة</a>@endif</div>
+<div class="page-heading"><div><span class="eyebrow">FINANCE / BILLING</span><h1>المستحقات الإيجارية</h1><p>جدول المستحقات (الفواتير الداخلية) والمدفوع والمتبقي لكل مستحق. للتحصيل استخدم «سند قبض سريع»؛ هذه المستندات داخلية وليست فواتير ضريبية.</p></div>@if(in_array(\App\Support\Workspace::role(),['company_admin','manager','accountant'],true))<a href="{{ route('invoices.create') }}" class="btn btn-primary">+ مستحق يدوي (متقدم)</a> <a href="{{ route('quick-receipt.index') }}" class="btn btn-primary">سند قبض سريع</a>@endif</div>
 <form class="v12-filterbar" method="GET" action="{{ route('invoices.index') }}">
  @if(!empty($filters['property_id']))<input type="hidden" name="property_id" value="{{ $filters['property_id'] }}">@endif
  @if(!empty($filters['unit_id']))<input type="hidden" name="unit_id" value="{{ $filters['unit_id'] }}">@endif

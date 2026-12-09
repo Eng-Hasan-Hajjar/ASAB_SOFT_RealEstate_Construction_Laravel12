@@ -32,7 +32,7 @@ final class LocalAssistant {
   if(self::matches($q,['اسم شركتي','اسم الشركة','مساحة العمل','في اي شركة','اسم المنشأة']))
    return $this->result('أنت تعمل الآن في مساحة «'.$c->name.'».','workspace',1);
   if(self::matches($q,['ما هو دوري','شو صلاحيتي','ما صلاحياتي','نوع حسابي','وش دوري','ايش دوري'])){
-   $labels=['company_admin'=>'مدير شركة','manager'=>'مدير عمليات','agent'=>'موظف عمليات','accountant'=>'محاسب','viewer'=>'قارئ','super_admin'=>'مالك المنصة'];
+   $labels=['company_admin'=>'مدير شركة','manager'=>'مدير عمليات','agent'=>'موظف عمليات','accountant'=>'محاسب','viewer'=>'قارئ','field_worker'=>'حارس/فني ميداني','super_admin'=>'مالك المنصة'];
    return $this->result('صلاحيتك داخل هذه المساحة: '.($labels[$role]??'غير معروفة').'.','workspace_role',1);
   }
   $how=preg_match('/(?:^|\s)(?:كيف|طريقه|وين|اين|شلون|ازاي)(?:\s|$)/u',$q);

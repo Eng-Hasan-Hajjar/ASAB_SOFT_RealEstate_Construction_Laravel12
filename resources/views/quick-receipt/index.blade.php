@@ -6,14 +6,15 @@
   $methods = \App\Models\QuickReceipt::methodLabels();
   $outstanding = round($invoices->sum('open_balance'), 3);
   $todayTotal = round($today->sum('amount'), 3);
+  $issuableTotal = round($issuable->sum('amount'), 3);
 @endphp
 <div class="page-heading">
   <div>
     <span class="eyebrow">ASAB FINANCE / QUICK RECEIPT</span>
     <h1>سند قبض سريع</h1>
-    <p>ابحث عن المستأجر بالاسم أو الجوال أو رقم العقد أو رمز الوحدة، ثم سجّل المبلغ. يُوزَّع المبلغ على الفواتير المستحقة ويُقيَّد في الصندوق أو البنك في عملية واحدة.</p>
+    <p>قبض الإيجار: ابحث عن المستأجر بالاسم أو الجوال أو رقم العقد أو رمز الوحدة، ثم سجّل المبلغ. يُوزَّع على المستحقات الإيجارية — ويُصدر المستحق من جدول العقد تلقائياً عند الحاجة — ويُقيَّد في الصندوق أو البنك في عملية واحدة.</p>
   </div>
-  <a class="btn btn-outline" href="{{ route('invoices.index') }}">كل الفواتير</a>
+  <div class="doc-actions"><a class="btn btn-outline" href="{{ route('vouchers.create','receipt') }}">قبض سعي / تأمين / غير إيجار</a><a class="btn btn-outline" href="{{ route('invoices.index') }}">المستحقات الإيجارية</a></div>
 </div>
 
 <div class="v11-qr-grid">
@@ -70,13 +71,20 @@
       <input type="hidden" name="idempotency_key" value="{{ old('idempotency_key', $idempotencyKey) }}">
       <input type="hidden" name="contact_id" value="{{ $contact->id }}">
 
-      <h3 class="v11-qr-h">الفواتير المستحقة</h3>
-      @if($invoices->isEmpty())
-        <div class="empty-state"><strong>لا توجد فواتير مستحقة</strong><p>لتسجيل دفعة مقدمة أصدر فاتورة أولاً من <a href="{{ route('invoices.create') }}">صفحة الفواتير</a>.</p></div>
+      <h3 class="v11-qr-h">المستحقات الإيجارية</h3>
+      @if($invoices->isEmpty() && $issuable->isEmpty())
+        <div class="empty-state"><strong>لا توجد مستحقات صادرة ولا أقساط حالّة في جدول العقد</strong><p>إن كان للعقد جدول دفعات فستظهر أقساطه هنا عند حلولها (خلال {{ $horizon }} يوماً). لقبض سعي أو تأمين أو مبلغ غير إيجاري استخدم <a href="{{ route('vouchers.create','receipt') }}">سند القبض المباشر</a>. الدفعات المقدمة لفترات لاحقة تتطلب سياسة معتمدة.</p></div>
       @else
+        @if($issuable->isNotEmpty())
+        <div class="soft-note v13-issuable">
+          <label class="v11-switch"><input type="checkbox" name="issue_dues" value="1" data-qr-issue data-extra="{{ $issuableTotal }}" @checked(old('issue_dues', $invoices->isEmpty()))><span><b>إصدار المستحق من جدول العقد تلقائياً عند الحاجة</b><small>دون إنشاء فاتورة يدوياً: تُصدر الأقساط الحالّة بالترتيب حتى تغطي المبلغ، مرة واحدة فقط لكل قسط.</small></span></label>
+          <ul class="tiny-label">@foreach($issuable as $inst)<li>{{ $inst->lease?->contract_number }} — قسط {{ $inst->sequence }} — يستحق {{ $inst->due_on->format('Y-m-d') }} — {{ $company->money($inst->amount) }}</li>@endforeach</ul>
+        </div>
+        @endif
         @if($invoices->count() > 1)
         <label class="v11-switch"><input type="checkbox" name="allocate_oldest" value="1" data-qr-oldest @checked(old('allocate_oldest'))><span><b>التوزيع على الأقدم استحقاقاً</b><small>للمستأجر أكثر من فاتورة: حدّد الفواتير بالأسفل، أو فعّل هذا الخيار صراحةً. لا يخمّن النظام التخصيص.</small></span></label>
         @endif
+        @if($invoices->isNotEmpty())
         <div class="table-scroll"><table class="data-table v11-qr-invoices">
           <thead><tr><th scope="col"><span class="sr-only">اختيار</span></th><th>الفاتورة</th><th>العقد / الوحدة</th><th>الاستحقاق</th><th>القيمة</th><th>المتبقي</th></tr></thead>
           <tbody>
@@ -92,10 +100,11 @@
           @endforeach
           </tbody>
         </table></div>
+        @endif
 
         <div class="v11-qr-fields">
           <div><label class="field-label" for="qrAmount">المبلغ المقبوض *</label>
-            <input id="qrAmount" name="amount" type="number" inputmode="decimal" step="0.001" min="0.001" max="{{ $outstanding }}" value="{{ old('amount', $outstanding) }}" required dir="ltr" data-qr-amount data-total="{{ $outstanding }}"></div>
+            <input id="qrAmount" name="amount" type="number" inputmode="decimal" step="0.001" min="0.001" max="{{ $invoices->isEmpty() ? $issuableTotal : $outstanding }}" value="{{ old('amount', $invoices->isEmpty() ? ($issuable->first()?->amount ?? 0) : $outstanding) }}" required dir="ltr" data-qr-amount data-total="{{ $outstanding }}"></div>
           <div><label class="field-label" for="qrDate">تاريخ العملية *</label>
             <input id="qrDate" name="paid_on" type="date" value="{{ old('paid_on', today()->toDateString()) }}" required></div>
           <div><label class="field-label" for="qrMethod">طريقة الدفع *</label>
@@ -110,7 +119,7 @@
             @if($accounts->isEmpty())<small class="tiny-label">لا توجد حسابات مالية نشطة — أضفها من <a href="{{ route('finance.index') }}">الصندوق والبنوك</a>.</small>@endif
           </div>
           @if($leases->count() > 1)
-          <div><label class="field-label" for="qrLease">قصر التوزيع على عقد</label>
+          <div><label class="field-label" for="qrLease">قصر التوزيع على عقد (إلزامي لإصدار مستحق عند تعدد العقود)</label>
             <select id="qrLease" name="lease_id" data-native>
               <option value="">كل العقود</option>
               @foreach($leases as $lease)<option value="{{ $lease->id }}" @selected((int) old('lease_id')===$lease->id)>{{ $lease->contract_number }}</option>@endforeach
@@ -163,11 +172,16 @@
     if (!amount) return;
     var sum = 0, any = false;
     boxes.forEach(function (b) { if (b.checked) { any = true; sum += parseFloat(b.dataset.balance || '0'); } });
-    var cap = any ? sum : parseFloat(amount.dataset.total || '0');
+    var issue = form.querySelector('[data-qr-issue]');
+    var extra = issue && issue.checked ? parseFloat(issue.dataset.extra || '0') : 0;
+    var cap = any ? sum : parseFloat(amount.dataset.total || '0') + extra;
     amount.max = cap.toFixed(3);
+    if (!any && extra > 0 && parseFloat(amount.dataset.total || '0') === 0) return; // keep the suggested first installment
     amount.value = cap.toFixed(3);
   }
   boxes.forEach(function (b) { b.addEventListener('change', recompute); });
+  var issueBox = form.querySelector('[data-qr-issue]');
+  if (issueBox) { issueBox.addEventListener('change', recompute); if (issueBox.checked) amount.max = (parseFloat(amount.dataset.total || '0') + parseFloat(issueBox.dataset.extra || '0')).toFixed(3); }
   // Keep the account list consistent with the method: cash → صندوق, transfer/card → بنك (also enforced server-side).
   var method = form.querySelector('[data-qr-method]'), account = form.querySelector('[data-qr-account]');
   function syncAccounts() {

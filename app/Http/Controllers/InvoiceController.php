@@ -13,6 +13,7 @@ class InvoiceController extends CompanyBaseController {
   $filters=$request->validate([
    'status'=>['nullable',Rule::in(['open','overdue','due_soon','collectable','unpaid','partially_paid','paid','void'])],
    'property_id'=>['nullable','integer',Rule::exists('properties','id')->where('company_id',$c)],
+   'lease_id'=>['nullable','integer',Rule::exists('leases','id')->where('company_id',$c)], // V13: lease page drill-down
    'unit_id'=>['nullable','integer',Rule::exists('units','id')->where('company_id',$c)],
    'due_from'=>['nullable','date_format:Y-m-d'],'due_to'=>['nullable','date_format:Y-m-d','after_or_equal:due_from'],
   ]);
@@ -21,6 +22,7 @@ class InvoiceController extends CompanyBaseController {
   if(($ids=$this->restrictedPropertyIds())!==null)$q->whereHas('lease.unit',fn($u)=>$u->whereIn('property_id',$ids));
   if(!empty($filters['property_id'])){$this->assertPropertyVisible((int)$filters['property_id']);$q->whereHas('lease.unit',fn($u)=>$u->where('property_id',$filters['property_id']));}
   if(!empty($filters['unit_id']))$q->whereHas('lease',fn($l)=>$l->where('unit_id',$filters['unit_id']));
+  if(!empty($filters['lease_id']))$q->where('lease_id',$filters['lease_id']);
   if(!empty($filters['due_from']))$q->whereDate('due_on','>=',$filters['due_from']);
   if(!empty($filters['due_to']))$q->whereDate('due_on','<=',$filters['due_to']);
   match($filters['status']??null){

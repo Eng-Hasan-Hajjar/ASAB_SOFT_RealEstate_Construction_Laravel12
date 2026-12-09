@@ -21,6 +21,7 @@ final class OperationalAlertGenerator
         $this->maintenanceAlerts();
         $this->expenseAlerts();
         $this->utilityAlerts();
+        $this->v13Alerts();
         $query = OperationalAlert::where('company_id', $company->id)->where('status', 'active');
         if ($this->seen) $query->whereNotIn('alert_key', $this->seen);
         $query->update(['status' => 'resolved', 'resolved_at' => now(), 'updated_at' => now()]);
@@ -99,10 +100,11 @@ final class OperationalAlertGenerator
         $from = CarbonImmutable::today()->startOfMonth(); $to = CarbonImmutable::today();
         $previousTo = $from->subDay();
         $previousFrom = $previousTo->subDays($from->diffInDays($to));
-        $current = DB::table('ledger_entries')->where('company_id', $this->company->id)->where('direction', 'out')->whereNull('transfer_group')
+        // V13: operating expenses only — a deposit refund or owner payout is not an "expense spike".
+        $current = \App\Support\FinanceClassification::scopeOperatingExpense(DB::table('ledger_entries')->where('company_id', $this->company->id))
             ->whereDate('posted_on', '>=', $from->toDateString())->whereDate('posted_on', '<=', $to->toDateString())
             ->selectRaw("COALESCE(property_id,0) property_id, SUM(amount) total")->groupByRaw('COALESCE(property_id,0)')->pluck('total', 'property_id');
-        $previous = DB::table('ledger_entries')->where('company_id', $this->company->id)->where('direction', 'out')->whereNull('transfer_group')
+        $previous = \App\Support\FinanceClassification::scopeOperatingExpense(DB::table('ledger_entries')->where('company_id', $this->company->id))
             ->whereDate('posted_on', '>=', $previousFrom->toDateString())->whereDate('posted_on', '<=', $previousTo->toDateString())
             ->selectRaw("COALESCE(property_id,0) property_id, SUM(amount) total")->groupByRaw('COALESCE(property_id,0)')->pluck('total', 'property_id');
         $percent = (float) $this->company->setting('analytics.expense_increase_percent', 30);
@@ -144,6 +146,52 @@ final class OperationalAlertGenerator
                 'استهلاك '.$target->format('Y-m').' '.number_format($current, 3).' '.$meter->unit_label.' مقابل متوسط 3 أشهر '.number_format($baseline, 3).'؛ الزيادة '.number_format($change, 1).'%. ليس اتهاماً بسوء استخدام.',
                 'meters.show', ['meter' => $meter->id], $meter->property_id, $meter->unit_id, false,
                 ['meter_id' => $meter->id, 'sample_months' => 4]);
+        }
+    }
+
+    /** V13 — commissions overdue, deposits needing settlement, overdue worker tasks, subscription ending. Evidence + link, no blame. */
+    private function v13Alerts(): void
+    {
+        $c = $this->company->id;
+        if (\Illuminate\Support\Facades\Schema::hasTable('brokerage_commissions')) {
+            \App\Models\BrokerageCommission::where('company_id', $c)->whereIn('status', ['due', 'partial'])->whereNotNull('due_on')->whereDate('due_on', '<', today())
+                ->chunkById(200, function ($rows) {
+                    foreach ($rows as $r) {
+                        $this->put('commission_overdue:'.$r->id, 'commission_overdue', 'warning', 'عمولة سعي متأخرة — '.$r->number,
+                            'استحقاق '.$this->company->money($r->amount).' بتاريخ '.$r->due_on->format('Y-m-d').'، المتبقي '.$this->company->money($r->remaining()).'. العمولة منفصلة عن الإيجار.',
+                            'commissions.show', ['commission' => $r->id], $r->property_id, $r->unit_id, true, ['amount' => (float) $r->amount, 'remaining' => $r->remaining()]);
+                    }
+                });
+        }
+        if (\Illuminate\Support\Facades\Schema::hasTable('security_deposits')) {
+            \App\Models\SecurityDeposit::where('company_id', $c)->where('holder', 'company')->whereIn('status', ['held', 'partially_refunded'])
+                ->whereHas('lease', fn ($l) => $l->whereIn('status', ['ended', 'cancelled'])->orWhereDate('ends_on', '<', today()))
+                ->with('lease:id,contract_number,ends_on')->chunkById(200, function ($rows) {
+                    foreach ($rows as $d) {
+                        $held = $d->heldBalance();
+                        if ($held <= 0) continue;
+                        $this->put('deposit_settlement:'.$d->id, 'deposit_settlement', 'info', 'تأمين يحتاج تسوية — '.$d->number,
+                            'العقد '.($d->lease?->contract_number ?? '').' انتهى في '.$d->lease?->ends_on.' ولا يزال '.$this->company->money($held).' محفوظاً. الرد أو الخصم يحتاج مستنداً وقراراً معتمداً.',
+                            'deposits.show', ['deposit' => $d->id], $d->property_id, $d->unit_id, true, ['held' => $held]);
+                    }
+                });
+        }
+        if (\Illuminate\Support\Facades\Schema::hasTable('worker_tasks')) {
+            \App\Models\WorkerTask::where('company_id', $c)->whereIn('status', ['pending', 'in_progress'])->whereNotNull('due_on')->whereDate('due_on', '<', today())
+                ->with('worker:id,name')->chunkById(200, function ($rows) {
+                    foreach ($rows as $t) {
+                        $this->put('worker_task_overdue:'.$t->id, 'worker_task_overdue', 'warning', 'مهمة متأخرة — '.$t->title,
+                            'الاستحقاق '.$t->due_on->format('Y-m-d').' · المكلف: '.($t->worker?->name ?? 'غير مسندة').'. تحتاج متابعة — ليست حكماً على الأداء.',
+                            'workers.tasks', ['status' => 'overdue', 'property_id' => $t->property_id], $t->property_id, $t->unit_id, false, ['due_on' => $t->due_on->format('Y-m-d')]);
+                    }
+                });
+        }
+        $state = \App\Support\Subscriptions::state($this->company);
+        if (in_array($state['state'] ?? null, ['expiring', 'grace'], true) && isset($state['sub'])) {
+            $this->put('subscription_ending:'.$state['sub']->id.':'.\Carbon\Carbon::parse($state['sub']->ends_on)->format('Y-m-d'), 'subscription_ending', $state['state'] === 'grace' ? 'critical' : 'warning',
+                'اشتراك الشركة قارب على الانتهاء',
+                $state['state'] === 'grace' ? 'انتهى الاشتراك والشركة في فترة السماح حتى '.($state['grace_until'] ?? '').'.' : 'ينتهي الاشتراك خلال '.($state['days_left'] ?? '?').' يوماً.',
+                'dashboard', [], null, null, false, ['state' => $state['state']]);
         }
     }
 }

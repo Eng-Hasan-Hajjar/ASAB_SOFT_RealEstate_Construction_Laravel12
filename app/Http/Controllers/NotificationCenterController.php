@@ -22,7 +22,8 @@ class NotificationCenterController extends CompanyBaseController
         if ($request->filled('type')) $query->where('type', $request->input('type'));
         if ($request->filled('severity')) $query->where('severity', $request->input('severity'));
         $alerts = $query->orderByRaw("CASE severity WHEN 'critical' THEN 1 WHEN 'warning' THEN 2 ELSE 3 END")->latest('detected_at')->paginate(30)->withQueryString();
-        $types = ['invoice_overdue' => 'فواتير متأخرة', 'lease_expiring' => 'عقود قريبة الانتهاء', 'lease_expired' => 'عقود منتهية', 'maintenance_overdue' => 'صيانة متأخرة', 'maintenance_urgent' => 'صيانة عاجلة', 'expense_spike' => 'زيادة مصروفات', 'utility_anomaly' => 'تفاوت استهلاك'];
+        $types = ['invoice_overdue' => 'فواتير متأخرة', 'lease_expiring' => 'عقود قريبة الانتهاء', 'lease_expired' => 'عقود منتهية', 'maintenance_overdue' => 'صيانة متأخرة', 'maintenance_urgent' => 'صيانة عاجلة', 'expense_spike' => 'زيادة مصروفات', 'utility_anomaly' => 'تفاوت استهلاك',
+            'commission_overdue' => 'عمولات سعي متأخرة', 'deposit_settlement' => 'تأمينات تحتاج تسوية', 'worker_task_overdue' => 'مهام عاملين متأخرة', 'subscription_ending' => 'اشتراك قارب على الانتهاء'];
         $unreadCount = $this->unreadCount($company->id, $user);
         $canGenerate = Workspace::role() === 'company_admin';
         return view('notifications.index', compact('alerts', 'types', 'unreadCount', 'company', 'canGenerate'));

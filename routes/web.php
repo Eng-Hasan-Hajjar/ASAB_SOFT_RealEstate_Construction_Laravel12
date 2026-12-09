@@ -42,6 +42,13 @@ Route::middleware(['auth','active'])->group(function(){
   Route::post('/backups',[PlatformController::class,'runBackup'])->name('backups.run');
   Route::get('/backups/{name}/download',[PlatformController::class,'downloadBackup'])->name('backups.download');
  });
+ // V13 — field portal for guards / technicians with a login: their assigned properties, tasks and tickets only.
+ Route::middleware(['role:field_worker','subscription'])->prefix('field')->name('field.')->group(function(){
+  Route::get('/',[\App\Http\Controllers\FieldWorkController::class,'index'])->name('index');
+  Route::patch('/tasks/{task}',[\App\Http\Controllers\FieldWorkController::class,'updateTask'])->whereNumber('task')->name('tasks.update');
+  Route::post('/tickets/{ticket}',[\App\Http\Controllers\FieldWorkController::class,'updateTicket'])->whereNumber('ticket')->middleware('throttle:30,1')->name('tickets.update');
+  Route::post('/report',[\App\Http\Controllers\FieldWorkController::class,'report'])->middleware('throttle:10,1')->name('report');
+ });
  Route::middleware(['role:company_admin,manager,agent,accountant,viewer','subscription'])->group(function(){
   Route::get('/property-explorer',[\App\Http\Controllers\PropertyExplorerController::class,'index'])->name('explorer.index');
   Route::get('/property-explorer/{property}',[\App\Http\Controllers\PropertyExplorerController::class,'show'])->whereNumber('property')->name('explorer.show');
@@ -109,6 +116,61 @@ Route::middleware(['auth','active'])->group(function(){
    Route::get('/{receipt}',[\App\Http\Controllers\QuickReceiptController::class,'show'])->whereNumber('receipt')->name('show');
    Route::post('/{receipt}/void',[\App\Http\Controllers\QuickReceiptController::class,'void'])->whereNumber('receipt')->name('void');
    Route::get('/{receipt}/preprinted',[\App\Http\Controllers\PrintTemplateController::class,'quickReceipt'])->whereNumber('receipt')->name('preprinted');
+  });
+  // V13 (meeting 2026-12-09) — direct receipt / disbursement vouchers, commissions, deposits (finance roles; re-checked in controllers).
+  Route::middleware('role:company_admin,manager,accountant')->group(function(){
+   Route::get('/vouchers',[\App\Http\Controllers\VoucherController::class,'index'])->name('vouchers.index');
+   Route::get('/vouchers/{type}/create',[\App\Http\Controllers\VoucherController::class,'create'])->where('type','receipt|disbursement')->name('vouchers.create');
+   Route::post('/vouchers/{type}',[\App\Http\Controllers\VoucherController::class,'store'])->where('type','receipt|disbursement')->middleware('throttle:30,1')->name('vouchers.store');
+   Route::get('/vouchers/{voucher}',[\App\Http\Controllers\VoucherController::class,'show'])->whereNumber('voucher')->name('vouchers.show');
+   Route::get('/vouchers/{voucher}/attachment',[\App\Http\Controllers\VoucherController::class,'attachment'])->whereNumber('voucher')->name('vouchers.attachment');
+   Route::post('/vouchers/{voucher}/approve',[\App\Http\Controllers\VoucherController::class,'approve'])->whereNumber('voucher')->name('vouchers.approve');
+   Route::post('/vouchers/{voucher}/reject',[\App\Http\Controllers\VoucherController::class,'reject'])->whereNumber('voucher')->name('vouchers.reject');
+   Route::post('/vouchers/{voucher}/void',[\App\Http\Controllers\VoucherController::class,'void'])->whereNumber('voucher')->name('vouchers.void');
+   Route::get('/commissions',[\App\Http\Controllers\CommissionDepositController::class,'commissions'])->name('commissions.index');
+   Route::get('/commissions/create',[\App\Http\Controllers\CommissionDepositController::class,'createCommission'])->name('commissions.create');
+   Route::post('/commissions',[\App\Http\Controllers\CommissionDepositController::class,'storeCommission'])->name('commissions.store');
+   Route::get('/commissions/{commission}',[\App\Http\Controllers\CommissionDepositController::class,'showCommission'])->whereNumber('commission')->name('commissions.show');
+   Route::post('/commissions/{commission}/cancel',[\App\Http\Controllers\CommissionDepositController::class,'cancelCommission'])->whereNumber('commission')->name('commissions.cancel');
+   Route::get('/deposits',[\App\Http\Controllers\CommissionDepositController::class,'deposits'])->name('deposits.index');
+   Route::get('/deposits/create',[\App\Http\Controllers\CommissionDepositController::class,'createDeposit'])->name('deposits.create');
+   Route::post('/deposits',[\App\Http\Controllers\CommissionDepositController::class,'storeDeposit'])->name('deposits.store');
+   Route::get('/deposits/{deposit}',[\App\Http\Controllers\CommissionDepositController::class,'showDeposit'])->whereNumber('deposit')->name('deposits.show');
+   Route::post('/deposits/{deposit}/deductions',[\App\Http\Controllers\CommissionDepositController::class,'proposeDeduction'])->whereNumber('deposit')->name('deposits.deductions.propose');
+   Route::post('/deposits/{deposit}/deductions/{deduction}',[\App\Http\Controllers\CommissionDepositController::class,'decideDeduction'])->whereNumber('deposit')->whereNumber('deduction')->name('deposits.deductions.decide');
+   Route::post('/deposits/{deposit}/settle',[\App\Http\Controllers\CommissionDepositController::class,'settleDeposit'])->whereNumber('deposit')->name('deposits.settle');
+   Route::get('/leases/{lease}/ejar-document',[\App\Http\Controllers\ContractTemplateController::class,'ejarDocument'])->whereNumber('lease')->name('leases.ejar.document');
+  });
+  // V13 — workers / guards / tasks (view for staff roles; writes re-checked in the controller).
+  Route::get('/workers',[\App\Http\Controllers\WorkerController::class,'index'])->name('workers.index');
+  Route::get('/workers/create',[\App\Http\Controllers\WorkerController::class,'create'])->name('workers.create');
+  Route::post('/workers',[\App\Http\Controllers\WorkerController::class,'store'])->name('workers.store');
+  Route::get('/workers/{worker}',[\App\Http\Controllers\WorkerController::class,'show'])->whereNumber('worker')->name('workers.show');
+  Route::get('/workers/{worker}/edit',[\App\Http\Controllers\WorkerController::class,'edit'])->whereNumber('worker')->name('workers.edit');
+  Route::put('/workers/{worker}',[\App\Http\Controllers\WorkerController::class,'update'])->whereNumber('worker')->name('workers.update');
+  Route::post('/workers/{worker}/assignments',[\App\Http\Controllers\WorkerController::class,'assign'])->whereNumber('worker')->name('workers.assign');
+  Route::patch('/workers/{worker}/assignments/{assignment}/end',[\App\Http\Controllers\WorkerController::class,'endAssignment'])->whereNumber('worker')->whereNumber('assignment')->name('workers.assignments.end');
+  Route::get('/worker-tasks',[\App\Http\Controllers\WorkerController::class,'tasks'])->name('workers.tasks');
+  Route::post('/worker-tasks',[\App\Http\Controllers\WorkerController::class,'storeTask'])->name('workers.tasks.store');
+  Route::patch('/worker-tasks/{task}',[\App\Http\Controllers\WorkerController::class,'updateTask'])->whereNumber('task')->name('workers.tasks.update');
+  // V13 — property / unit operations file (maintenance, vouchers, costs, meters, guards) with period filters.
+  Route::get('/properties/{property}/operations',[\App\Http\Controllers\PropertyOperationsController::class,'property'])->whereNumber('property')->name('operations.property');
+  Route::get('/units/{unit}/operations',[\App\Http\Controllers\PropertyOperationsController::class,'unit'])->whereNumber('unit')->name('operations.unit');
+  // V13 — maintenance attachments.
+  Route::post('/maintenance/{ticket}/attachments',[\App\Http\Controllers\MaintenanceController::class,'upload'])->whereNumber('ticket')->middleware('throttle:30,1')->name('maintenance.upload');
+  Route::get('/maintenance/{ticket}/attachments/{attachment}',[\App\Http\Controllers\MaintenanceController::class,'attachment'])->whereNumber('ticket')->whereNumber('attachment')->name('maintenance.attachment');
+  // V13 — versioned contract clause templates, lease clause snapshot and Ejar reference (management only).
+  Route::middleware('role:company_admin,manager')->group(function(){
+   Route::get('/settings/contracts',[\App\Http\Controllers\ContractTemplateController::class,'index'])->name('contracts.index');
+   Route::get('/settings/contracts/create',[\App\Http\Controllers\ContractTemplateController::class,'create'])->name('contracts.create');
+   Route::post('/settings/contracts',[\App\Http\Controllers\ContractTemplateController::class,'store'])->name('contracts.store');
+   Route::get('/settings/contracts/{template}',[\App\Http\Controllers\ContractTemplateController::class,'show'])->whereNumber('template')->name('contracts.show');
+   Route::get('/settings/contracts/{template}/edit',[\App\Http\Controllers\ContractTemplateController::class,'edit'])->whereNumber('template')->name('contracts.edit');
+   Route::put('/settings/contracts/{template}',[\App\Http\Controllers\ContractTemplateController::class,'update'])->whereNumber('template')->name('contracts.update');
+   Route::post('/settings/contracts/{template}/version',[\App\Http\Controllers\ContractTemplateController::class,'newVersion'])->whereNumber('template')->name('contracts.version');
+   Route::post('/settings/contracts/{template}/transition',[\App\Http\Controllers\ContractTemplateController::class,'transition'])->whereNumber('template')->name('contracts.transition');
+   Route::post('/leases/{lease}/clauses',[\App\Http\Controllers\ContractTemplateController::class,'freeze'])->whereNumber('lease')->name('leases.clauses.freeze');
+   Route::post('/leases/{lease}/ejar',[\App\Http\Controllers\ContractTemplateController::class,'saveEjar'])->whereNumber('lease')->name('leases.ejar.save');
   });
   Route::get('/lookup/{type}',\App\Http\Controllers\LookupController::class)->where('type','properties|units|contacts|leases|accounts')->middleware('throttle:240,1')->name('lookup');
   // V11 Phase 2 — managed-property maintenance board.

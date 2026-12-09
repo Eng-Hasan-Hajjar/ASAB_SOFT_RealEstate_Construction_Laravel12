@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 class StaffController extends CompanyBaseController {
- private const ROLES=['company_admin','manager','agent','accountant','viewer'];
+ private const ROLES=['company_admin','manager','agent','accountant','viewer','field_worker']; // V13: field_worker = guard/technician portal only
  // V11 security: only a company_admin (or the platform owner acting as one) may grant the
  // company_admin role or touch a company_admin account. A manager can manage staff below it,
  // which closes the manager → company_admin privilege escalation.

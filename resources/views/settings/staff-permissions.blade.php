@@ -12,7 +12,7 @@
  <div class="form-field">
   <label for="role">الدور</label>
   <select id="role" name="role" {{ $user->id===auth()->id()?'disabled':'' }}>
-   <option value="viewer" @selected($user->role==='viewer')>مشاهد (قراءة فقط)</option>
+   <option value="viewer" @selected($user->role==='viewer')>مشاهد (قراءة فقط)</option><option value="field_worker" @selected($user->role==='field_worker')>حارس / فني ميداني (مهامه فقط)</option>
    <option value="agent" @selected($user->role==='agent')>موظف عمليات</option>
    <option value="accountant" @selected($user->role==='accountant')>محاسب</option>
    <option value="manager" @selected($user->role==='manager')>مدير</option>

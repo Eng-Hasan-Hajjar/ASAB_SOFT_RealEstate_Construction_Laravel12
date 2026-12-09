@@ -1,0 +1,17 @@
+/* ASAB SOFT V13 — post-meeting 2026-12-09 additions. Uses existing V11/V12 tokens; RTL-first, light/dark safe. */
+.topbar-actions .v13-quick{padding:7px 12px;font-size:13px;white-space:nowrap}
+@media (max-width:760px){.topbar-actions .v13-quick{display:none}}
+.v13-issuable{margin:10px 0}
+.v13-issuable ul{margin:6px 18px 0;padding:0}
+.v13-clause{display:grid;gap:8px}
+.v13-clause legend{font-weight:700}
+.checkbox-line{display:flex;gap:8px;align-items:flex-start;font-size:13px}
+.checkbox-line input{width:auto;margin-top:3px}
+a.stat-card{text-decoration:none;color:inherit;display:block}
+a.stat-card:hover,a.stat-card:focus-visible{outline:2px solid var(--accent,#1F6FEB);outline-offset:2px}
+.ops-nav-fold>summary{cursor:pointer;list-style:none}
+.ops-nav-fold>summary::-webkit-details-marker{display:none}
+.ops-nav-fold>summary::after{content:'▾';margin-inline-start:6px;font-size:11px;opacity:.7}
+.ops-nav-fold:not([open])>summary::after{content:'◂'}
+.ops-nav-fold>summary:focus-visible{outline:2px solid var(--accent,#1F6FEB);outline-offset:2px;border-radius:6px}
+[data-kinds][hidden],[data-hint-for][hidden]{display:none!important}

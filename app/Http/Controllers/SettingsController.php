@@ -95,7 +95,16 @@ class SettingsController extends CompanyBaseController
             'expense_increase_minimum' => ['nullable', 'numeric', 'min:0', 'max:999999999999'],
             'utility_increase_percent' => ['nullable', 'numeric', 'min:1', 'max:1000'],
             'utility_increase_absolute' => ['nullable', 'numeric', 'min:0', 'max:999999999999'],
+            // V13: voucher approval threshold (empty = no approval step) and rent-due auto issue horizon.
+            'voucher_approval_threshold' => ['nullable', 'numeric', 'min:0', 'max:999999999999'],
+            'rent_issue_horizon_days' => ['nullable', 'integer', 'min:0', 'max:366'],
         ]);
+        if ($request->has('voucher_approval_threshold') || $request->has('rent_issue_horizon_days')) {
+            $company->putSettings([
+                'vouchers.approval_threshold' => ($data['voucher_approval_threshold'] ?? null) === null ? null : (float) $data['voucher_approval_threshold'],
+                'rent.issue_horizon_days' => (int) ($data['rent_issue_horizon_days'] ?? $company->setting('rent.issue_horizon_days', 31)),
+            ]);
+        }
         $company->putSettings([
             'modules.construction' => $request->boolean('construction'), 'modules.crm' => $request->boolean('crm'),
             'maintenance_portal' => $request->boolean('maintenance_portal'), 'lease_alert_days' => (int) $data['lease_alert_days'],
