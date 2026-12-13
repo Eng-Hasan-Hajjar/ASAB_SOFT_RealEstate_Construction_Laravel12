@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class OperationalAlert extends Model
 {
     protected $guarded = ['id'];
-    protected $casts = ['route_params' => 'array', 'payload' => 'array', 'financial' => 'boolean', 'detected_at' => 'datetime', 'resolved_at' => 'datetime'];
+    protected $casts = ['route_params' => 'array', 'payload' => 'array', 'financial' => 'boolean', 'detected_at' => 'datetime', 'resolved_at' => 'datetime', 'last_detected_at' => 'datetime'];
 
     public function company() { return $this->belongsTo(Company::class); }
     public function property() { return $this->belongsTo(Property::class); }

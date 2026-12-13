@@ -40,6 +40,11 @@ final class AssistantReceivables
         }
         $money=fn($amount)=>$company->money($amount);
         $base=Invoice::where('company_id',$company->id)->where('status','!=','void');
+        // V13-AI: property-scoped staff only see dues of their granted properties.
+        if(($user=auth()->user()) && \App\Support\PropertyAccess::restricted($user)){
+            $ids=\App\Support\PropertyAccess::grantedPropertyIds($user);
+            $base->whereHas('lease.unit',fn($u)=>$u->whereIn('property_id',$ids?:[-1]));
+        }
         if($contact)$base->where('contact_id',$contact->id);
         $scope=$contact?'المستأجر '.$contact->name.' (سجل #'.$contact->id.')':'مساحة العمل الحالية';
         if(preg_match('/(?:\b(?:ال)?(?:دفعات|مدفوعات|تحصيل|قبض)\b|دفع هذا الشهر)/u',$normalized) &&

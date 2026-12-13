@@ -69,8 +69,10 @@ final class SmartInsightService
 
     private function sums(string $direction, CarbonImmutable $from, CarbonImmutable $to): float
     {
-        return (float) $this->scope->ledger()->where('direction', $direction)->whereNull('transfer_group')
-            ->whereDate('posted_on', '>=', $from->toDateString())->whereDate('posted_on', '<=', $to->toDateString())->sum('amount');
+        // V13: compare OPERATING figures only — deposits, owner money and deposit refunds would distort the comparison.
+        $q = $this->scope->ledger()->whereDate('posted_on', '>=', $from->toDateString())->whereDate('posted_on', '<=', $to->toDateString());
+        $direction === 'in' ? \App\Support\FinanceClassification::scopeOperatingRevenue($q) : \App\Support\FinanceClassification::scopeOperatingExpense($q);
+        return (float) $q->sum('amount');
     }
 
     private function collectionChange(array &$insights): void
@@ -82,7 +84,7 @@ final class SmartInsightService
         if ($previous <= 0 || $current >= $previous * 0.8) return;
         $change = ($current - $previous) * 100 / $previous;
         $this->add($insights, 'collection_drop', 'انخفاض المقبوضات عن الفترة السابقة',
-            'المقبوضات '.$this->money($current).' مقابل '.$this->money($previous).' سابقاً ('.number_format($change, 1).'%).',
+            'المقبوضات التشغيلية '.$this->money($current).' مقابل '.$this->money($previous).' سابقاً ('.number_format($change, 1).'%).',
             $this->scope->label().' مقارنة بـ '.$previousFrom->toDateString().' — '.$previousTo->toDateString().'، مع استبعاد التحويلات.',
             'متوسطة — فترتان متساويتان؛ راجع موسمية النشاط واكتمال الترحيل.',
             'راجع الفواتير المستحقة والحركات غير المرحلة قبل تفسير الانخفاض.',
@@ -100,7 +102,7 @@ final class SmartInsightService
         if ($previous <= 0 || $current - $previous < $minimum || $current < $previous * (1 + $threshold / 100)) return;
         $change = ($current - $previous) * 100 / $previous;
         $this->add($insights, 'expense_spike', 'زيادة مصروفات تستحق المراجعة',
-            'المصروف '.$this->money($current).' بزيادة '.$this->money($current - $previous).' ('.number_format($change, 1).'%).',
+            'المصروف التشغيلي '.$this->money($current).' بزيادة '.$this->money($current - $previous).' ('.number_format($change, 1).'%).',
             'الفترة السابقة '.$this->money($previous).'؛ عتبة الشركة '.number_format($threshold, 1).'% وحد الفرق '.$this->money($minimum).'.',
             'متوسطة — فترتان متساويتان من القيود المرحلة، ولا يشمل التقدير أو التحويل الداخلي.',
             'راجع التصنيفات والسندات وحدد ما إذا كانت الزيادة موسمية أو قابلة للخفض.',

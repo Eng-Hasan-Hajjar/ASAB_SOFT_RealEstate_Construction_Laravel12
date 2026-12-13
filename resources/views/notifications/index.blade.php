@@ -14,7 +14,7 @@
 <form class="v12-filterbar" method="GET" action="{{ route('notifications.index') }}">
   <input type="hidden" name="view" value="{{ request('view','unread') }}">
   <label>النوع<select name="type"><option value="">كل الأنواع</option>@foreach($types as $key=>$label)<option value="{{ $key }}" @selected(request('type')===$key)>{{ $label }}</option>@endforeach</select></label>
-  <label>الأولوية<select name="severity"><option value="">كل الأولويات</option><option value="critical" @selected(request('severity')==='critical')>حرجة</option><option value="warning" @selected(request('severity')==='warning')>تحذير</option><option value="info" @selected(request('severity')==='info')>معلومة</option></select></label>
+  <label>الأولوية<select name="severity"><option value="">كل الأولويات</option><option value="critical" @selected(request('severity')==='critical')>حرجة</option><option value="high" @selected(request('severity')==='high')>عالية</option><option value="warning" @selected(request('severity')==='warning')>تحذير</option><option value="info" @selected(request('severity')==='info')>معلومة</option></select></label>
   <button class="btn btn-primary" type="submit">تصفية</button>
   <a class="btn btn-link" href="{{ route('notifications.index') }}">مسح</a>
 </form>
@@ -23,9 +23,10 @@
   @php($state=$alert->states->first())
   <article class="v12-alert severity-{{ $alert->severity }} {{ $state?->read_at?'is-read':'' }}">
     <div class="v12-alert-main">
-      <div class="v12-alert-meta"><span>{{ $types[$alert->type] ?? $alert->type }}</span><span>{{ $alert->severity==='critical'?'حرجة':($alert->severity==='warning'?'تحذير':'معلومة') }}</span><time>{{ $alert->detected_at?->format('Y-m-d H:i') }}</time></div>
+      <div class="v12-alert-meta"><span>{{ $types[$alert->type] ?? $alert->type }}</span><span>{{ \App\Http\Controllers\NotificationCenterController::SEVERITIES[$alert->severity] ?? $alert->severity }}</span><time title="تاريخ الرصد">{{ $alert->detected_at?->format('Y-m-d H:i') }}</time>@if($alert->last_detected_at)<small title="آخر تأكيد للحالة">آخر فحص {{ $alert->last_detected_at->format('Y-m-d H:i') }}</small>@endif</div>
       <h2>{{ $alert->title }}</h2>
       <p>{{ $alert->reason }}</p>
+      @if($alert->suggested_action)<p class="v13-alert-action"><b>الإجراء المقترح:</b> {{ $alert->suggested_action }}</p>@endif
       @if($alert->property)<small>العقار: {{ $alert->property->name }}@if($alert->unit) — الوحدة: {{ $alert->unit->code }}@endif</small>@endif
     </div>
     <div class="v12-alert-actions">

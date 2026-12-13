@@ -9,6 +9,14 @@ use Illuminate\Http\Request;
 
 class NotificationCenterController extends CompanyBaseController
 {
+    /** V13-AI: single list of alert types (also used by the assistant's attention summary). */
+    public const TYPES = ['invoice_overdue' => 'دفعات إيجار متأخرة', 'lease_expiring' => 'عقود قريبة الانتهاء', 'lease_expired' => 'عقود منتهية غير مغلقة',
+        'maintenance_overdue' => 'صيانة متأخرة', 'maintenance_urgent' => 'صيانة عاجلة', 'maintenance_recurring' => 'أعطال متكررة',
+        'expense_spike' => 'زيادة مصروفات', 'utility_anomaly' => 'تفاوت استهلاك', 'voucher_pending' => 'سندات بانتظار الاعتماد',
+        'commission_overdue' => 'عمولات سعي متأخرة', 'deposit_settlement' => 'تأمينات تحتاج تسوية', 'worker_task_overdue' => 'مهام عاملين متأخرة',
+        'data_inconsistency' => 'تناقضات بيانات', 'subscription_ending' => 'اشتراك قارب على الانتهاء'];
+    public const SEVERITIES = ['critical' => 'حرجة', 'high' => 'عالية', 'warning' => 'تحذير', 'info' => 'معلومة'];
+
     public function index(Request $request)
     {
         $company = Workspace::company();
@@ -21,11 +29,10 @@ class NotificationCenterController extends CompanyBaseController
         else $query->whereHas('states', fn ($q) => $q->where('user_id', $user->id)->whereNotNull('archived_at'));
         if ($request->filled('type')) $query->where('type', $request->input('type'));
         if ($request->filled('severity')) $query->where('severity', $request->input('severity'));
-        $alerts = $query->orderByRaw("CASE severity WHEN 'critical' THEN 1 WHEN 'warning' THEN 2 ELSE 3 END")->latest('detected_at')->paginate(30)->withQueryString();
-        $types = ['invoice_overdue' => 'فواتير متأخرة', 'lease_expiring' => 'عقود قريبة الانتهاء', 'lease_expired' => 'عقود منتهية', 'maintenance_overdue' => 'صيانة متأخرة', 'maintenance_urgent' => 'صيانة عاجلة', 'expense_spike' => 'زيادة مصروفات', 'utility_anomaly' => 'تفاوت استهلاك',
-            'commission_overdue' => 'عمولات سعي متأخرة', 'deposit_settlement' => 'تأمينات تحتاج تسوية', 'worker_task_overdue' => 'مهام عاملين متأخرة', 'subscription_ending' => 'اشتراك قارب على الانتهاء'];
+        $alerts = $query->orderByRaw("CASE severity WHEN 'critical' THEN 1 WHEN 'high' THEN 2 WHEN 'warning' THEN 3 ELSE 4 END")->latest('detected_at')->paginate(30)->withQueryString();
+        $types = self::TYPES;
         $unreadCount = $this->unreadCount($company->id, $user);
-        $canGenerate = Workspace::role() === 'company_admin';
+        $canGenerate = in_array(Workspace::role(), ['company_admin', 'manager'], true);
         return view('notifications.index', compact('alerts', 'types', 'unreadCount', 'company', 'canGenerate'));
     }
 
@@ -60,7 +67,7 @@ class NotificationCenterController extends CompanyBaseController
 
     public function generate(Request $request)
     {
-        abort_unless(Workspace::role() === 'company_admin', 403);
+        abort_unless(in_array(Workspace::role(), ['company_admin', 'manager'], true), 403);
         $count = app(\App\Services\OperationalAlertGenerator::class)->generateCompany(Workspace::company());
         return back()->with('success', 'تم فحص بيانات الشركة وتحديث التنبيهات. التنبيهات النشطة: '.$count);
     }
@@ -76,7 +83,14 @@ class NotificationCenterController extends CompanyBaseController
 
     private function scopeAlerts($query, $user): void
     {
-        if (in_array(Workspace::role(), ['agent', 'viewer'], true)) $query->where('financial', false);
+        self::applyVisibility($query, $user, (string) Workspace::role());
+    }
+
+    /** Who may see which alert: financial ones only for finance roles, admin-only ones for company admins, grants for scoped staff. */
+    public static function applyVisibility($query, $user, string $role): void
+    {
+        if (!in_array($role, ['company_admin', 'manager', 'accountant'], true)) $query->where('financial', false);
+        if ($role !== 'company_admin') $query->where(fn ($q) => $q->whereNull('audience')->orWhere('audience', '!=', 'admin'));
         if (PropertyAccess::restricted($user)) {
             $ids = PropertyAccess::grantedPropertyIds($user);
             $query->whereNotNull('property_id')->whereIn('property_id', $ids ?: [-1]);
@@ -86,7 +100,8 @@ class NotificationCenterController extends CompanyBaseController
     private function authorizeAlert(Request $request, OperationalAlert $alert): void
     {
         abort_unless($alert->company_id === Workspace::company()->id, 404);
-        abort_if($alert->financial && in_array(Workspace::role(), ['agent', 'viewer'], true), 403);
+        abort_if($alert->financial && !in_array(Workspace::role(), ['company_admin', 'manager', 'accountant'], true), 403);
+        abort_if($alert->audience === 'admin' && Workspace::role() !== 'company_admin', 403);
         if (PropertyAccess::restricted($request->user())) {
             abort_unless($alert->property_id && PropertyAccess::canViewProperty($request->user(), $alert->property_id), 404);
         }

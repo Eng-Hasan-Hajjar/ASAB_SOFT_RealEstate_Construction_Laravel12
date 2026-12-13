@@ -63,7 +63,7 @@ Route::middleware(['auth','active'])->group(function(){
    Route::get('/analytics/collections',[\App\Http\Controllers\AnalyticsController::class,'collections'])->name('analytics.collections');
   });
   Route::get('/notifications',[\App\Http\Controllers\NotificationCenterController::class,'index'])->name('notifications.index');
-  Route::post('/notifications/generate',[\App\Http\Controllers\NotificationCenterController::class,'generate'])->middleware('role:company_admin')->name('notifications.generate');
+  Route::post('/notifications/generate',[\App\Http\Controllers\NotificationCenterController::class,'generate'])->middleware(['role:company_admin,manager','throttle:6,1'])->name('notifications.generate');
   Route::patch('/notifications/{alert}/read',[\App\Http\Controllers\NotificationCenterController::class,'read'])->whereNumber('alert')->name('notifications.read');
   Route::patch('/notifications/{alert}/unread',[\App\Http\Controllers\NotificationCenterController::class,'unread'])->whereNumber('alert')->name('notifications.unread');
   Route::patch('/notifications/{alert}/archive',[\App\Http\Controllers\NotificationCenterController::class,'archive'])->whereNumber('alert')->name('notifications.archive');

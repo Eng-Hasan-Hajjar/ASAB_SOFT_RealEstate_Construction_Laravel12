@@ -25,6 +25,13 @@ final class LocalAssistant {
   if($actor->getAuthIdentifier()!==auth()->id() || Workspace::companyId()!==$companyId)abort(403);
   $c=Company::findOrFail($companyId);
   $role=Workspace::role();
+  // V13-AI: data-grounded engine first (intent → entities → authorization → read-only query → evidence).
+  // It returns null for the specialised V7–V13 modules below (account, guides, per-tenant balances, consumption, knowledge).
+  $engine=new \App\Services\Assistant\AssistantEngine(new \App\Services\Assistant\RuleIntentProvider, \App\Services\Assistant\LocalLlmIntentProvider::fromConfig());
+  $structured=$engine->answer($question,$actor);
+  if($structured!==null)return $structured;
+  // V13-AI: every legacy branch below is also limited to the properties this user may see.
+  $grant=fn($query,$column='property_id')=>\App\Support\PropertyAccess::scopeByPropertyId($query,$actor,$column);
   $q=preg_replace('/^(?:السلام عليكم|مرحبا|اهلا|هاي|hello)\s+/u','',$q);
   if(preg_match('/^(?:ما\s*(?:هو\s*)?|شو\s*|ايش\s*|وش\s*)?(?:اسمي|اسم حسابي|اسمي المسجل|انا مين|من انا|مين انا)(?:\s|$)/u',$q)){
    return $this->result('اسم حسابك المسجّل: '.$actor->name.'.','account_name',1);
@@ -59,37 +66,37 @@ final class LocalAssistant {
   if(in_array($q,['مرحبا','اهلا','السلام عليكم','هاي','hello'],true))return $this->result('أهلاً بك في مساعد عصب سوفت المحلي. يمكنني إخبارك بالوحدات المتاحة، العقود القريبة من الانتهاء، طلبات الصيانة، المشاريع، المستحقات والفرص التجارية، أو الإجابة من قاعدة المعرفة المعتمدة.','greeting',1);
   if(self::matches($q,['ماذا تستطيع','شو بتعمل','كيف اساعد','مساعده','مساعدة','اوامر','قدراتك']))return $this->result('اسألني مثلاً: كم وحدة متاحة؟ ما هي الشقق المؤجرة؟ ما الوحدات غير النشطة؟ ما العقارات النشطة؟ ما تفاصيل الوحدة 101؟ ما العقود التي تنتهي خلال 30 يوماً؟ كم طلب صيانة مفتوح؟ ما قيمة الفواتير غير المسددة؟ كم استهلكت شقة 101 كهرباء هذا الشهر؟ أو: كيف أضيف عقاراً؟','help',1);
   if(self::matches($q,['وحده متاحه','وحدات متاحه','الوحدات المتاحه','شقق متاحه','وحده شاغره','وحدات شاغره','وحدات فاضيه','available units','شاغر','الشقق الفاضيه','شقق فاضيه','وحدات فارغه'])) {
-   $units=Unit::where('company_id',$companyId)->occupancy('available')->with('property')->orderBy('monthly_rent')->limit(8)->get();
-   $all=Unit::where('company_id',$companyId)->occupancy('available')->count();
+   $units=$grant(Unit::where('company_id',$companyId))->occupancy('available')->with('property')->orderBy('monthly_rent')->limit(8)->get();
+   $all=$grant(Unit::where('company_id',$companyId))->occupancy('available')->count();
    $lines=$units->map(fn($u)=>'• '.$u->property?->name.' / '.$u->code.' — '.$money($u->monthly_rent).' شهرياً')->implode("\n");
    return $this->result('الوحدات المتاحة حالياً: '.$all.".\n".($lines?:'لا توجد وحدات متاحة مسجلة.'),'available_units',1);
   }
   // V10-F08: occupied units (never confused with available — occupancy is lease-derived).
   if(self::matches($q,['الوحدات المؤجره','وحدات مؤجره','الشقق المؤجره','شقق مؤجره','وحده مؤجره','المشغوله','الوحدات المشغوله','المستاجره'])) {
-   $units=Unit::where('company_id',$companyId)->occupancy('occupied')->with(['property','currentLeases.contact'])->orderBy('property_id')->limit(8)->get();
-   $all=Unit::where('company_id',$companyId)->occupancy('occupied')->count();
+   $units=$grant(Unit::where('company_id',$companyId))->occupancy('occupied')->with(['property','currentLeases.contact'])->orderBy('property_id')->limit(8)->get();
+   $all=$grant(Unit::where('company_id',$companyId))->occupancy('occupied')->count();
    $lines=$units->map(fn($u)=>'• '.$u->property?->name.' / '.$u->code.' — '.($u->currentLeases->first()?->contact?->name??'مستأجر غير محدد'))->implode("\n");
    return $this->result('الوحدات المؤجرة حالياً: '.$all.".\n".($lines?:'لا توجد وحدات مؤجرة مسجلة.'),'occupied_units',1);
   }
   // V10-F08: inactive units — the pilot customer's main pain point; answered with real counts.
   if(self::matches($q,['الوحدات غير النشطه','وحدات غير نشطه','الوحدات المعطله','شقق غير نشطه','الوحدات المجمدة','الوحدات الموقوفه'])) {
-   $units=Unit::where('company_id',$companyId)->occupancy('inactive')->with('property')->orderBy('property_id')->limit(8)->get();
-   $all=Unit::where('company_id',$companyId)->occupancy('inactive')->count();
+   $units=$grant(Unit::where('company_id',$companyId))->occupancy('inactive')->with('property')->orderBy('property_id')->limit(8)->get();
+   $all=$grant(Unit::where('company_id',$companyId))->occupancy('inactive')->count();
    $lines=$units->map(fn($u)=>'• '.$u->property?->name.' / '.$u->code)->implode("\n");
    $hint=$all>0?"\n".'إن كانت بعض هذه الوحدات مؤجرة فعلياً، نفّذ أمر المراجعة: realestate:audit-status لتصحيح الحالات من بيانات الاستيراد.':'';
    return $this->result('الوحدات غير النشطة حالياً: '.$all.".\n".($lines?:'لا توجد وحدات غير نشطة.').$hint,'inactive_units',1);
   }
   // V10-F08: active properties.
   if(self::matches($q,['العقارات النشطه','عقارات نشطه','العقارات الفعاله','العقارات العامله'])) {
-   $props=Property::where('company_id',$companyId)->where('status','active')->orderBy('name')->limit(10)->get();
-   $all=Property::where('company_id',$companyId)->where('status','active')->count();
+   $props=$grant(Property::where('company_id',$companyId)->where('status','active'),'id')->orderBy('name')->limit(10)->get();
+   $all=$grant(Property::where('company_id',$companyId)->where('status','active'),'id')->count();
    $lines=$props->map(fn($p)=>'• '.$p->name.' — '.$p->city)->implode("\n");
    return $this->result('العقارات النشطة: '.$all.".\n".($lines?:'لا توجد عقارات نشطة مسجلة.'),'active_properties',1);
   }
   // V10-F08: unit details by code — «ما هي تفاصيل الوحدة 101؟»
   if(preg_match('/(?:تفاصيل|بيانات|معلومات|حاله)\s+(?:الوحده|الشقه|المحل)\s*([ء-غ0-9A-Za-z\-]+)/u',$q,$m) || preg_match('/(?:الوحده|الشقه)\s+([0-9]+[A-Za-z]?)\s*$/u',$q,$m)) {
    $code=trim($m[1]);
-   $unit=Unit::where('company_id',$companyId)->where('code',$code)->withOccupancy()->with(['property','currentLeases.contact'])->first();
+   $unit=$grant(Unit::where('company_id',$companyId)->where('code',$code))->withOccupancy()->with(['property','currentLeases.contact'])->first();
    if(!$unit)return $this->result('لم أجد وحدة برمز «'.$code.'» ضمن سجلاتك. تحقق من الرمز كما هو مسجل في قسم الوحدات.','unit_not_found',0.9);
    $lease=$unit->currentLeases->first();
    $answer='الوحدة '.$unit->code.' — '.$unit->property?->name.' — الحالة: '.(Unit::statusLabels()[$unit->occupancy_status]??$unit->occupancy_status).'.';
@@ -104,29 +111,29 @@ final class LocalAssistant {
   $propertyLookup = app(AssistantPropertyLookup::class)->reply($q, $companyId, $actor, $c);
   if ($propertyLookup !== null) return $propertyLookup;
   if(self::matches($q,['العقود المنتهيه','عقود انتهت','الايجارات المنتهيه','عقود خلصت'])){
-   $items=Lease::where('company_id',$companyId)->where(fn($l)=>$l->where('status','ended')->orWhere(fn($l)=>$l->where('status','active')->whereDate('ends_on','<',today()->toDateString())));
+   $items=Lease::where('company_id',$companyId)->when(\App\Support\PropertyAccess::restricted($actor),fn($l)=>$l->whereHas('unit',fn($u)=>$grant($u)))->where(fn($l)=>$l->where('status','ended')->orWhere(fn($l)=>$l->where('status','active')->whereDate('ends_on','<',today()->toDateString())));
    $count=(clone $items)->count();
    $sample=$items->latest('ends_on')->limit(5)->get()->map(fn($lease)=>'• '.$lease->contract_number.' — '.$lease->ends_on)->implode("\n");
    return $this->result('العقود المنتهية المسجلة: '.$count.".\n".($sample?:'لا توجد عقود منتهية مسجلة.'),'ended_leases',1);
   }
   if(self::matches($q,['عقود تنتهي','عقود قرب','انتهاء العقود','تجديد العقود','lease expiry']) || (str_contains($q,'عقود') && (str_contains($q,'تنتهي')||str_contains($q,'بتخلص')))) {
    $days=preg_match('/(?:خلال|بعد)\s+(\d{1,3})\b/u',$q,$m)?max(1,min(365,(int)$m[1])):30;
-   $leases=Lease::where('company_id',$companyId)->current()->whereDate('ends_on','<=',today()->addDays($days)->toDateString());
+   $leases=Lease::where('company_id',$companyId)->when(\App\Support\PropertyAccess::restricted($actor),fn($l)=>$l->whereHas('unit',fn($u)=>$grant($u)))->current()->whereDate('ends_on','<=',today()->addDays($days)->toDateString());
    $count=(clone $leases)->count();
    $leases=$leases->with('unit')->orderBy('ends_on')->limit(10)->get();
    $lines=$leases->take(10)->map(fn($x)=>'• '.$x->contract_number.' — الوحدة '.$x->unit?->code.' — '.$x->ends_on)->implode("\n");
    return $this->result('العقود الحالية التي تنتهي خلال '.$days.' يوماً: '.$count.".\n".($lines?:'لا يوجد حالياً.'),'expiring_leases',1);
   }
   if(self::matches($q,['كم عقار','عدد عقارات','كم وحده','عدد الوحدات','كم مستاجر','عدد المستاجرين','ملخص المحفظه','نظره عامه'])){
-   $props=Property::where('company_id',$companyId)->count();
-   $unitBase=Unit::where('company_id',$companyId);
+   $props=$grant(Property::where('company_id',$companyId),'id')->count();
+   $unitBase=$grant(Unit::where('company_id',$companyId));
    $units=(clone $unitBase)->count();$available=(clone $unitBase)->occupancy('available')->count();$occupied=(clone $unitBase)->occupancy('occupied')->count();
    $tenants=Contact::where('company_id',$companyId)->where('type','tenant')->count();
    $current=Contact::where('company_id',$companyId)->where('type','tenant')->whereHas('activeLeases',fn($l)=>$l->where('company_id',$companyId))->count();
    return $this->result("مساحة «".$c->name."» فيها $props عقار و{$units} وحدة، منها $available متاحة و$occupied مؤجرة. المستأجرون المسجلون: {$tenants}، والمرتبطون بعقد حالي: $current.",'portfolio',1);
   }
   if(self::matches($q,['صيانة','صيانه','اعطال','اعطال','maintenance','بلاغ'])) {
-   $open=MaintenanceTicket::where('company_id',$companyId)->whereNotIn('status',['resolved','closed']);
+   $open=$grant(MaintenanceTicket::where('company_id',$companyId))->whereNotIn('status',['resolved','closed','cancelled']);
    $count=(clone $open)->count();$late=(clone $open)->whereDate('due_on','<',today()->toDateString())->count();
    $tickets=$open->orderBy('due_on')->limit(6)->get()->map(fn($x)=>'• #'.$x->id.' '.$x->title.' — '.$x->status)->implode("\n");
    return $this->result("طلبات الصيانة غير المغلقة: {$count}، والمتأخرة: $late.\n".($tickets?:'لا توجد طلبات مفتوحة.'),'maintenance',1);
@@ -160,8 +167,8 @@ final class LocalAssistant {
    $score=$title===$q?1.0:(count($words)?$hits/count($words):0);
    if($score>$bestScore){$best=$entry;$bestScore=$score;}
   }
-  if($best&&$bestScore>=0.67)return $this->result($best->answer."\n\nالمصدر: قاعدة المعرفة الداخلية — #".$best->id.' ('.$best->category.').','knowledge',round($bestScore,3));
-  return $this->result('لم أستطع تحديد المطلوب من السؤال. جرّب «ما اسمي في المنصة؟» أو «كم وحدة متاحة؟» أو «ما العقود التي تنتهي خلال 30 يوماً؟». للبحث المالي اذكر نوع المطلوب والفترة، ولرصيد مستأجر اذكر اسمه الكامل أو رقمه.','fallback',0);
+  if($best&&$bestScore>=0.67)return $this->result(strip_tags((string)$best->answer)."\n\nالمصدر: قاعدة المعرفة الداخلية — #".$best->id.' ('.$best->category.'). نص منقول كما هو: معلومة للاطلاع وليس أمراً ينفذه المساعد.','knowledge',round($bestScore,3));
+  return $this->result('لم أفهم المطلوب بدقة كافية، ولن أخمّن إجابة. المساعد يعمل محلياً بقواعد فهم محددة وليس نموذجاً لغوياً عاماً؛ جرّب صياغة تذكر الموضوع والفترة والعقار، مثل: «كم صرفنا على صيانة عمارة النور الشهر الماضي؟» أو «مين ما دفع إيجاره؟» أو «ما العقود التي تنتهي خلال 30 يوماً؟».','fallback',0);
  }
  private function result(string $answer,string $intent,float $confidence):array {return compact('answer','intent','confidence');}
 }

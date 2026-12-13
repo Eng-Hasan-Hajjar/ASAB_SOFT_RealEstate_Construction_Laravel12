@@ -2,6 +2,9 @@
 
 namespace App\Services\Analytics;
 
+use App\Models\{BrokerageCommission, SecurityDeposit, Voucher, Worker, WorkerTask};
+use App\Support\FinanceClassification;
+
 use App\Models\{Contact, MeterReading, Payment, Unit};
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -60,6 +63,7 @@ final class SmartAnalyticsService
         $groups[] = $this->maintenanceGroup();
         $groups[] = $this->utilityGroup();
         $groups[] = $this->reservationGroup();
+        $groups[] = $this->operationsGroup();
         if ($this->company()->moduleEnabled('construction')) $groups[] = $this->constructionGroup();
         return $groups;
     }
@@ -161,6 +165,8 @@ final class SmartAnalyticsService
         $ledger = $this->scope->ledger()->whereDate('posted_on', '>=', $this->scope->fromDate())->whereDate('posted_on', '<=', $this->scope->toDate())->whereNull('transfer_group');
         $income = (float) (clone $ledger)->where('direction', 'in')->sum('amount');
         $expense = (float) (clone $ledger)->where('direction', 'out')->sum('amount');
+        // V13: same ledger, split by accounting nature (deposits / owner money are not revenue; deposit refunds are not expenses).
+        $classes = FinanceClassification::totals(clone $ledger);
         $invoiceParams = array_filter(['property_id' => $this->scope->propertyId, 'unit_id' => $this->scope->unitId]);
         $financeParams = $this->scope->queryParameters(['direction' => 'in']);
         $metrics = [
@@ -168,6 +174,10 @@ final class SmartAnalyticsService
             $this->metric('المقبوضات النقدية والبنكية', $income, 'قيود الدفتر الواردة خلال الفترة دون التحويلات الداخلية.', route('finance.index', $financeParams), 'money'),
             $this->metric('مصروفات الفترة', $expense, 'قيود الدفتر الصادرة خلال الفترة دون التحويلات الداخلية؛ لا تشمل تقدير استهلاك العدادات.', route('finance.index', $this->scope->queryParameters(['direction' => 'out'])), 'money'),
             $this->metric('صافي التدفق', $income - $expense, 'المقبوضات ناقص المدفوعات في الدفتر؛ ليس صافي الربح المحاسبي.', route('analytics.finance', $this->scope->queryParameters()), 'money'),
+            $this->metric('إيرادات تشغيلية (صافي)', $classes['revenue'], 'إيجار + سعي + رسوم + إيرادات أخرى، صافي القيود العكسية؛ لا يشمل التأمين أو أموال الملاك.', route('finance.index', $this->scope->queryParameters(['class' => 'revenue'])), 'money'),
+            $this->metric('مصروفات تشغيلية (صافي)', $classes['expense'], 'مصروفات مدفوعة صافي الإلغاءات؛ لا تشمل رد التأمين أو تسليم أموال الملاك أو تقدير العدادات.', route('finance.index', $this->scope->queryParameters(['class' => 'expense'])), 'money'),
+            $this->metric('تأمينات مقبوضة صافي الفترة', $classes['deposit'], 'قبض التأمين ناقص ردّه خلال الفترة — التزام قابل للاسترداد وليس إيراداً.', route('finance.index', $this->scope->queryParameters(['class' => 'deposit'])), 'money'),
+            $this->metric('أموال الملاك (أمانات) صافي الفترة', $classes['owner'], 'المحصّل لحساب ملاك ناقص المسلّم لهم — ليس إيراداً للشركة.', route('finance.index', $this->scope->queryParameters(['class' => 'owner'])), 'money'),
             $this->metric('الفواتير المفتوحة', (clone $open)->count(), 'فواتير غير مسددة أو مسددة جزئياً حالياً.', route('invoices.index', ['status' => 'open'] + $invoiceParams)),
             $this->metric('الرصيد المفتوح', $this->invoiceBalance($open), 'قيمة الفواتير المفتوحة ناقص دفعاتها، مع حد أدنى صفر.', route('invoices.index', ['status' => 'open'] + $invoiceParams), 'money'),
             $this->metric('الفواتير المتأخرة', (clone $overdue)->count(), 'فاتورة مفتوحة تجاوز تاريخ استحقاقها اليوم.', route('invoices.index', ['status' => 'overdue'] + $invoiceParams)),
@@ -176,7 +186,7 @@ final class SmartAnalyticsService
             $this->metric('متوسط تأخر الفواتير المفتوحة', $this->averageOverdueDays($overdue), 'متوسط (اليوم − تاريخ الاستحقاق) للفواتير المفتوحة المتأخرة.', route('invoices.index', ['status' => 'overdue'] + $invoiceParams), 'text'),
         ];
         $metrics[] = $this->collectionRateMetric();
-        return ['key' => 'finance', 'title' => 'الفواتير والتحصيل والتدفق', 'note' => 'التحصيل والمصروف حسب الفترة؛ الأرصدة المفتوحة والمتأخرة حالة حالية. لا تُجمع المستوردات غير المرحلة تلقائياً.', 'metrics' => $metrics];
+        return ['key' => 'finance', 'title' => 'المستحقات والتحصيل والتدفق', 'note' => 'التحصيل والمصروف حسب الفترة؛ الأرصدة المفتوحة والمتأخرة حالة حالية. لا تُجمع المستوردات غير المرحلة تلقائياً.', 'metrics' => $metrics];
     }
 
     private function averageOverdueDays(Builder $overdue): ?string
@@ -285,6 +295,49 @@ final class SmartAnalyticsService
             'categories' => $categories, 'properties' => $properties,
             'overdue_count' => (clone $overdue)->count(), 'overdue_balance' => $this->invoiceBalance($overdue),
             'unlinked_payments' => $unlinked,
+            // V13: accounting nature of the same entries (deposit / owner money / refunds are not operating figures).
+            'classes' => FinanceClassification::totals(clone $current), 'previous_classes' => FinanceClassification::totals(clone $previous),
         ];
+    }
+
+    /** V13 — vouchers, commissions, deposits, workers and tasks. Each card links to the list with the SAME filter. */
+    private function operationsGroup(): array
+    {
+        $c = $this->scope->companyId;
+        $loc = array_filter(['property_id' => $this->scope->propertyId, 'unit_id' => $this->scope->unitId]);
+        $restricted = \App\Support\PropertyAccess::restricted($this->scope->user) ? \App\Support\PropertyAccess::grantedPropertyIds($this->scope->user) : null;
+        $located = function (Builder $q) use ($restricted) {
+            if ($restricted !== null) $q->whereIn('property_id', $restricted);
+            return $q->when($this->scope->propertyId, fn ($x, $id) => $x->where('property_id', $id))->when($this->scope->unitId, fn ($x, $id) => $x->where('unit_id', $id));
+        };
+        $metrics = [];
+        if ($this->scope->financeVisible() && \Illuminate\Support\Facades\Schema::hasTable('vouchers')) {
+            $period = ['from' => $this->scope->fromDate(), 'to' => $this->scope->toDate()];
+            $v = fn () => $located(Voucher::where('company_id', $c))->whereDate('voucher_date', '>=', $this->scope->fromDate())->whereDate('voucher_date', '<=', $this->scope->toDate());
+            $metrics[] = $this->metric('سندات قبض مباشرة مرحّلة', (float) $v()->where('voucher_type', 'receipt')->where('status', 'posted')->sum('amount'), 'سندات القبض غير الإيجارية (سعي، تأمين، أمانات، رسوم) المرحّلة في الفترة.', route('vouchers.index', ['type' => 'receipt', 'status' => 'posted'] + $period + $loc), 'money', 'عدد: '.$v()->where('voucher_type', 'receipt')->where('status', 'posted')->count());
+            $metrics[] = $this->metric('سندات صرف مرحّلة', (float) $v()->where('voucher_type', 'disbursement')->where('status', 'posted')->sum('amount'), 'كل سندات الصرف المرحّلة (تشمل رد التأمين وتسليم أموال الملاك إن وجدت).', route('vouchers.index', ['type' => 'disbursement', 'status' => 'posted'] + $period + $loc), 'money', 'عدد: '.$v()->where('voucher_type', 'disbursement')->where('status', 'posted')->count());
+            if (!$this->scope->propertyId && !$this->scope->unitId && $restricted === null) {
+                $metrics[] = $this->metric('مصروفات عامة للشركة', (float) $v()->where('voucher_type', 'disbursement')->where('status', 'posted')->whereNull('property_id')->sum('amount'), 'سندات صرف مرحّلة غير مرتبطة بعقار؛ لا تُنسب لعقار اعتباطياً.', route('vouchers.index', ['type' => 'disbursement', 'status' => 'posted', 'scope' => 'general'] + $period), 'money');
+            }
+            $metrics[] = $this->metric('سندات بانتظار الاعتماد', $located(Voucher::where('company_id', $c))->where('status', 'pending_approval')->count(), 'سندات تجاوزت حد الاعتماد ولم تؤثر في الأرصدة بعد (حالة حالية).', route('vouchers.index', ['status' => 'pending_approval'] + $loc));
+            $com = fn () => $located(BrokerageCommission::where('company_id', $c));
+            $metrics[] = $this->metric('عمولات سعي غير مسددة', $com()->whereIn('status', ['due', 'partial'])->count(), 'استحقاقات سعي مستحقة أو مسددة جزئياً (حالة حالية)؛ منفصلة عن الإيجار.', route('commissions.index', ['status' => 'open'] + $loc));
+            $metrics[] = $this->metric('عمولات سعي متأخرة', $com()->whereIn('status', ['due', 'partial'])->whereNotNull('due_on')->whereDate('due_on', '<', today())->count(), 'عمولات تجاوزت تاريخ استحقاقها دون سداد كامل.', route('commissions.index', ['status' => 'overdue'] + $loc));
+            $dep = fn () => $located(SecurityDeposit::where('company_id', $c));
+            $held = $dep()->where('holder', 'company')->whereIn('status', ['held', 'partially_refunded'])->get();
+            $metrics[] = $this->metric('تأمينات قائمة لدى الشركة', round($held->sum(fn ($d) => $d->heldBalance()), 3), 'رصيد التأمينات المقبوضة ناقص المردود والخصومات المعتمدة — التزام قابل للرد.', route('deposits.index', ['status' => 'open'] + $loc), 'money', 'عدد: '.$held->count());
+            $metrics[] = $this->metric('تأمينات تحتاج تسوية', $dep()->whereIn('status', ['held', 'partially_refunded'])->whereHas('lease', fn ($l) => $l->whereIn('status', ['ended', 'cancelled'])->orWhereDate('ends_on', '<', today()))->count(), 'تأمين محفوظ لعقد منتهٍ؛ يحتاج رداً أو خصماً موثقاً ومعتمداً.', route('deposits.index', ['status' => 'needs_settlement'] + $loc));
+        }
+        if (\Illuminate\Support\Facades\Schema::hasTable('workers')) {
+            $workers = fn () => Worker::where('company_id', $c)->when($restricted !== null || $this->scope->propertyId, fn ($q) => $q->whereHas('activeAssignments', fn ($a) => $a->when($restricted !== null, fn ($x) => $x->whereIn('property_id', $restricted))->when($this->scope->propertyId, fn ($x, $id) => $x->where('property_id', $id))));
+            $wp = array_filter(['property_id' => $this->scope->propertyId]);
+            $metrics[] = $this->metric('العاملون النشطون', $workers()->where('status', 'active')->count(), 'سجلات عاملين/حراس نشطة (بحساب دخول أو بدونه)'.($this->scope->propertyId ? ' مكلفين بالعقار' : '').'.', route('workers.index', ['f' => ['status' => 'active']] + $wp));
+            $metrics[] = $this->metric('الحراس', $workers()->where('status', 'active')->where('job_role', 'guard')->count(), 'عاملون نشطون بوظيفة حارس/ناطور.', route('workers.index', ['f' => ['status' => 'active', 'job_role' => 'guard']] + $wp));
+            $tasks = $located(WorkerTask::where('company_id', $c))->whereIn('status', ['pending', 'in_progress']);
+            $tp = array_filter(['property_id' => $this->scope->propertyId, 'unit_id' => $this->scope->unitId]);
+            $metrics[] = $this->metric('مهام مفتوحة للعاملين', (clone $tasks)->count(), 'مهام بانتظار التنفيذ أو قيد التنفيذ.', route('workers.tasks', ['status' => 'open'] + $tp));
+            $metrics[] = $this->metric('مهام متأخرة', (clone $tasks)->whereNotNull('due_on')->whereDate('due_on', '<', today())->count(), 'مهام مفتوحة تجاوزت تاريخ استحقاقها.', route('workers.tasks', ['status' => 'overdue'] + $tp));
+        }
+        return ['key' => 'operations', 'title' => 'السندات والسعي والتأمين والعاملون', 'note' => 'الأرقام المالية من السندات المرحّلة فقط؛ التأمين وأموال الملاك ليست إيراداً. أرقام العاملين والمهام حالة حالية.', 'metrics' => $metrics];
     }
 }
