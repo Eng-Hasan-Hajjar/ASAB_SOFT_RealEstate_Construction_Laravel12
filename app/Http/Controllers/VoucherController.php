@@ -74,7 +74,7 @@ class VoucherController extends CompanyBaseController
         if (!empty($f['q'])) {
             $like = QuickReceiptController::likePattern($f['q']);
             $q->where(fn ($w) => $w->where('number', 'like', $like)->orWhere('party_name', 'like', $like)->orWhere('party_phone', 'like', $like)
-                ->orWhere('reference', 'like', $like)->orWhere('description', 'like', $like));
+                ->orWhere('reference', 'like', $like)->orWhere('external_ref', 'like', $like)->orWhere('description', 'like', $like));
         }
         return $q;
     }
@@ -133,7 +133,8 @@ class VoucherController extends CompanyBaseController
     private function hydratePrefill(int $c, array $p): array
     {
         if (!empty($p['lease_id']) && ($l = Lease::where('company_id', $c)->with('unit', 'contact')->find($p['lease_id']))) {
-            $p += ['unit_id' => $l->unit_id, 'property_id' => $l->unit?->property_id, 'contact_id' => $l->contact_id, 'party_name' => $l->contact?->name, 'party_phone' => $l->contact?->phone];
+            $p['unit_id'] ??= $l->unit_id; $p['property_id'] ??= $l->unit?->property_id; $p['contact_id'] ??= $l->contact_id;
+            $p['party_name'] ??= $l->contact?->name; $p['party_phone'] ??= $l->contact?->phone;
         }
         if (!empty($p['maintenance_ticket_id']) && ($t = MaintenanceTicket::where('company_id', $c)->find($p['maintenance_ticket_id']))) {
             $p['property_id'] = $t->property_id; $p['unit_id'] = $t->unit_id; $p['kind'] ??= 'maintenance';
@@ -141,11 +142,12 @@ class VoucherController extends CompanyBaseController
         }
         foreach (['brokerage_commission_id' => BrokerageCommission::class, 'security_deposit_id' => SecurityDeposit::class] as $key => $model) {
             if (!empty($p[$key]) && ($r = $model::where('company_id', $c)->find($p[$key]))) {
-                $p += ['party_name' => $r->payer_name, 'party_phone' => $r->payer_phone, 'contact_id' => $r->contact_id, 'property_id' => $r->property_id, 'unit_id' => $r->unit_id, 'lease_id' => $r->lease_id];
+                $p['party_name'] ??= $r->payer_name; $p['party_phone'] ??= $r->payer_phone; $p['contact_id'] ??= $r->contact_id;
+                $p['property_id'] ??= $r->property_id; $p['unit_id'] ??= $r->unit_id; $p['lease_id'] ??= $r->lease_id;
             }
         }
         if (!empty($p['worker_id']) && ($w = Worker::where('company_id', $c)->find($p['worker_id']))) {
-            $p += ['party_name' => $w->name, 'party_phone' => $w->phone];
+            $p['party_name'] ??= $w->name; $p['party_phone'] ??= $w->phone;
         }
         if (!empty($p['contact_id']) && empty($p['party_name']) && ($ct = Contact::where('company_id', $c)->find($p['contact_id']))) {
             $p['party_name'] = $ct->name; $p['party_phone'] = $ct->phone;
@@ -181,6 +183,7 @@ class VoucherController extends CompanyBaseController
             'amount' => ['required', 'numeric', 'gt:0', 'max:999999999999.999', 'decimal:0,3'],
             'voucher_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.today()->addDay()->toDateString()],
             'reference' => ['nullable', 'string', 'max:120'],
+            'external_ref' => ['nullable', 'string', 'max:120'],
             'description' => ['required', 'string', 'min:3', 'max:2000'],
             'cost_bearer' => ['nullable', Rule::in(array_keys(MaintenanceTicket::COST_BEARERS))],
             'confirm_general' => ['nullable', 'boolean'],
@@ -220,7 +223,11 @@ class VoucherController extends CompanyBaseController
             throw ValidationException::withMessages(['security_deposit_id' => 'اختر سجل التأمين المراد رده؛ رد التأمين تسوية التزام وليس مصروفاً.']);
         }
         if (in_array('owner', $needs, true) && empty($data['contact_id'])) throw ValidationException::withMessages(['contact_id' => 'حدد المالك المعني (جهة الاتصال) لهذه الأمانة.']);
-        if (!empty($data['contact_id']) && empty($data['party_name'])) $data['party_name'] = Contact::where('company_id', $c)->find($data['contact_id'])?->name;
+        if (!empty($data['contact_id']) && (empty($data['party_name']) || empty($data['party_phone']))) {
+            $ct = Contact::where('company_id', $c)->find($data['contact_id']);
+            $data['party_name'] = ($data['party_name'] ?? null) ?: $ct?->name;
+            $data['party_phone'] = ($data['party_phone'] ?? null) ?: $ct?->phone;
+        }
         if (in_array('location_expected', $needs, true) && empty($data['property_id']) && empty($data['confirm_general'])) {
             throw ValidationException::withMessages(['property_id' => 'هذا التصنيف يرتبط غالباً بعقار. حدد العقار/الوحدة، أو أكّد أنه مصروف عام للشركة.']);
         }
@@ -288,11 +295,19 @@ class VoucherController extends CompanyBaseController
     {
         $this->guard();
         $record = $this->find($voucher);
-        $data = ['company' => Workspace::company(), 'voucher' => $record, 'pdfMode' => $request->boolean('pdf')];
+        $title = ($record->voucher_type === 'receipt' ? 'سند قبض ' : 'سند صرف ').$record->number;
+        $company = Workspace::company();
+        $data = [
+            'company' => $company, 'voucher' => $record, 'pdfMode' => $request->boolean('pdf'),
+            'title' => $title,
+            'shareText' => ($record->voucher_type === 'receipt' ? 'سند قبض' : 'سند صرف').' رقم '.$record->number.' — '.$record->kindLabel()."\n"
+                .'الشركة: '.$company?->name."\n".'الجهة: '.$record->party_name."\n".'التاريخ: '.$record->voucher_date?->format('Y-m-d')."\n"
+                .'المبلغ: '.$company?->money($record->amount),
+        ];
         if ($data['pdfMode']) {
-            return \App\Services\ArabicPdf::download(view('documents.voucher-direct', $data)->render(), $record->number.'.pdf', ($record->voucher_type === 'receipt' ? 'سند قبض ' : 'سند صرف ').$record->number);
+            return \App\Services\ArabicPdf::download(view('documents.voucher-direct', $data)->render(), $record->number.'.pdf', $title);
         }
-        return view('documents.voucher-direct', $data);
+        return response()->view('documents.voucher-direct', $data)->header('Cache-Control', 'private, no-store, max-age=0');
     }
 
     public function attachment(int $voucher)

@@ -38,7 +38,7 @@
  <tbody>
  @forelse($vouchers as $v)
   <tr @class(['is-overdue'=>$v->status==='pending_approval'])>
-   <td><b>{{ $v->number }}</b></td><td>{{ \App\Models\Voucher::TYPE_LABELS[$v->voucher_type] }}</td><td>{{ $v->kindLabel() }}</td>
+   <td><b>{{ $v->number }}</b>@if($v->external_ref)<br><small class="tiny-label">مرجع خارجي: {{ $v->external_ref }}</small>@endif</td><td>{{ \App\Models\Voucher::TYPE_LABELS[$v->voucher_type] }}</td><td>{{ $v->kindLabel() }}</td>
    <td>{{ $v->voucher_date?->format('Y-m-d') }}</td><td>{{ $v->party_name }}<br><small class="tiny-label">{{ $v->party_phone }}</small></td>
    <td>{{ $v->property ? $v->property->name.($v->unit?' / '.$v->unit->code:' (عام العقار)') : 'عام الشركة' }}</td>
    <td>{{ $v->account?->name }}</td><td>{{ $company->money($v->amount) }}</td>

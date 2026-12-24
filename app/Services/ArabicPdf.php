@@ -62,16 +62,20 @@ final class ArabicPdf
         return response($pdf->Output($filename, 'S'), 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="'.$filename.'"',
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 
-    /** Force-download document (تنزيل PDF). */
+    /** Force-download document (تنزيل PDF). Financial PDFs stay private and uncached. */
     public static function download(string $html, string $filename, string $title): \Symfony\Component\HttpFoundation\Response
     {
         $pdf = self::render($html, $title);
         return response($pdf->Output($filename, 'S'), 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 }

@@ -1,22 +1,21 @@
 @extends('documents.layout')
 @php($isReceipt = $voucher->voucher_type === 'receipt')
-@php($methods = \App\Models\QuickReceipt::methodLabels())
 @section('doc-title', $isReceipt ? 'سند قبض' : 'سند صرف')
-@section('doc-number','رقم السند: '.$voucher->number)
+@section('doc-number','رقم السند الآلي: '.$voucher->number)
 @section('doc-body')
 @if($voucher->status==='voided')
- <div style="border:2px solid #c00;color:#c00;border-radius:8px;padding:10px 14px;margin-bottom:12px;text-align:center"><b>سند ملغى</b> بتاريخ {{ $voucher->voided_at?->format('Y-m-d H:i') }}{{ $voucher->voider ? ' بواسطة '.$voucher->voider->name : '' }} — السبب: {{ $voucher->void_reason }}<br><small>أُلغي بقيد عكسي؛ السجل الأصلي محفوظ.</small></div>
+ <div class="doc-banner" style="border:2px solid #c00;color:#c00"><b>سند ملغى</b> بتاريخ {{ $voucher->voided_at?->format('Y-m-d H:i') }}{{ $voucher->voider ? ' بواسطة '.$voucher->voider->name : '' }} — السبب: {{ $voucher->void_reason }}<br><small>أُلغي بقيد عكسي؛ السجل الأصلي محفوظ.</small></div>
 @elseif($voucher->status==='pending_approval')
- <div style="border:2px solid #b7791f;color:#8a5a00;border-radius:8px;padding:10px 14px;margin-bottom:12px;text-align:center"><b>بانتظار الاعتماد</b> — لم يُرحّل ولم يؤثر في أي رصيد.</div>
+ <div class="doc-banner" style="border:2px solid #b7791f;color:#8a5a00;background:#fffaf0"><b>بانتظار الاعتماد</b> — لم يُرحّل ولم يؤثر في أي رصيد.</div>
 @elseif($voucher->status==='rejected')
- <div style="border:2px solid #c00;color:#c00;border-radius:8px;padding:10px 14px;margin-bottom:12px;text-align:center"><b>سند مرفوض</b> — {{ $voucher->void_reason }}</div>
+ <div class="doc-banner" style="border:2px solid #c00;color:#c00"><b>سند مرفوض</b> — {{ $voucher->void_reason }}</div>
 @endif
 <table class="doc-kv">
- <tr><td class="k">{{ $isReceipt ? 'استلمنا من' : 'صُرف إلى' }}</td><td>{{ $voucher->party_name }}{{ $voucher->party_phone ? ' — '.$voucher->party_phone : '' }}</td><td class="k">التاريخ</td><td>{{ $voucher->voucher_date?->format('Y-m-d') }}</td></tr>
- <tr><td class="k">{{ $isReceipt ? 'نوع المقبوض' : 'تصنيف الصرف' }}</td><td>{{ $voucher->kindLabel() }}</td><td class="k">طريقة الدفع</td><td>{{ $methods[$voucher->method] ?? $voucher->method }}</td></tr>
- <tr><td class="k">الحساب</td><td>{{ $voucher->account?->name }}</td><td class="k">المكان</td><td>{{ $voucher->locationLabel() }}</td></tr>
- @if($voucher->lease)<tr><td class="k">العقد المرجعي</td><td>{{ $voucher->lease->contract_number }}</td><td class="k">المرجع</td><td>{{ $voucher->reference ?: '—' }}</td></tr>
- @elseif($voucher->reference)<tr><td class="k">المرجع</td><td colspan="3">{{ $voucher->reference }}</td></tr>@endif
+ <tr><td class="k">{{ $isReceipt ? 'استلمنا من' : 'صُرف إلى' }}</td><td>{{ $voucher->party_name }}{{ $voucher->party_phone ? ' — '.$voucher->party_phone : '' }}</td><td class="k">التاريخ</td><td><span dir="ltr">{{ $voucher->voucher_date?->format('Y-m-d') }}</span></td></tr>
+ <tr><td class="k">{{ $isReceipt ? 'نوع المقبوض' : 'تصنيف الصرف' }}</td><td>{{ $voucher->kindLabel() }}</td><td class="k">طريقة الدفع</td><td>{{ \App\Support\PaymentMethods::label($company->id, $voucher->method) }}</td></tr>
+ <tr><td class="k">الحساب المالي</td><td>{{ $voucher->account?->name }}</td><td class="k">المكان</td><td>{{ $voucher->locationLabel() }}</td></tr>
+ <tr><td class="k">الرقم المرجعي الخارجي</td><td>{{ $voucher->external_ref ?: '—' }}</td><td class="k">مرجع التحويل / الإيصال</td><td>{{ $voucher->reference ?: '—' }}</td></tr>
+ @if($voucher->lease)<tr><td class="k">العقد المرجعي</td><td colspan="3">{{ $voucher->lease->contract_number }}</td></tr>@endif
  @if($voucher->commission)<tr><td class="k">سجل السعي</td><td colspan="3">{{ $voucher->commission->number }} — منفصل عن قيمة الإيجار</td></tr>@endif
  @if($voucher->deposit)<tr><td class="k">سجل التأمين</td><td colspan="3">{{ $voucher->deposit->number }} — {{ $isReceipt ? 'تأمين قابل للاسترداد (التزام وليس إيراداً)' : 'رد تأمين (تسوية التزام وليس مصروف تشغيل)' }}</td></tr>@endif
  @if($voucher->ticket)<tr><td class="k">طلب الصيانة</td><td colspan="3">{{ $voucher->ticket->reference ?: '#'.$voucher->ticket->id }} — {{ $voucher->ticket->title }}</td></tr>@endif
@@ -28,17 +27,20 @@
  <div class="amount">{{ $company->money($voucher->amount) }}</div>
  <div class="words">{{ \App\Support\ArabicAmount::money($voucher->amount, $company->currency) }}</div>
 </div>
-<p><b>البيان:</b> {{ $voucher->description }}</p>
-<p style="font-size:11px;color:#66798c">أنشأه: {{ $voucher->creator?->name ?? '—' }} · {{ $voucher->created_at?->format('Y-m-d H:i') }}@if($voucher->approver) · اعتمده: {{ $voucher->approver->name }} {{ $voucher->approved_at?->format('Y-m-d H:i') }}@endif</p>
-<div class="sign-row">
- <div class="sign-cell">{{ $isReceipt ? 'المستلم' : 'المحاسب' }}<br>{{ $voucher->creator?->name ?? '.....................' }}</div>
- <div class="sign-cell">المعتمد<br>{{ $voucher->approver?->name ?? '.....................' }}</div>
- <div class="sign-cell">{{ $isReceipt ? 'توقيع الدافع' : 'توقيع المستلم' }}<br>.....................</div>
-</div>
+<p style="margin:8px 0"><b>البيان:</b> {{ $voucher->description }}</p>
+<p style="font-size:11px;color:#52687c;margin:6px 0 0">أنشأه: {{ $voucher->creator?->name ?? '—' }} · {{ $voucher->created_at?->format('Y-m-d H:i') }}@if($voucher->approver) · اعتمده: {{ $voucher->approver->name }} {{ $voucher->approved_at?->format('Y-m-d H:i') }}@endif</p>
+<table class="doc-sign" role="presentation">
+ <tr>
+  <td><div class="line"><span class="lbl">{{ $isReceipt ? 'المستلم' : 'المحاسب' }}</span><span class="nm">{{ $voucher->creator?->name ?: '.........................' }}</span></div></td>
+  <td style="width:22px"></td>
+  <td><div class="line"><span class="lbl">المعتمد</span><span class="nm">{{ $voucher->approver?->name ?: '.........................' }}</span></div></td>
+  <td style="width:22px"></td>
+  <td><div class="line"><span class="lbl">{{ $isReceipt ? 'توقيع الدافع' : 'توقيع المستلم' }}</span><span class="nm">.........................<br>التوقيع والختم</span></div></td>
+ </tr>
+</table>
 @unless($pdfMode ?? false)
-<div class="no-print" style="margin-top:22px;padding-top:14px;border-top:1px dashed #c8d3de;font-family:Tahoma,Arial,sans-serif">
- <style>@media print{.no-print{display:none!important}}</style>
- <p><a href="{{ route('vouchers.index') }}">سجل السندات</a> · <a href="{{ route('vouchers.create',$voucher->voucher_type) }}">{{ $isReceipt ? 'سند قبض جديد' : 'سند صرف جديد' }}</a>@if($voucher->attachment_path) · <a href="{{ route('vouchers.attachment',$voucher->id) }}">📎 المرفق</a>@endif</p>
+<div class="no-print" style="margin:22px auto 0;max-width:820px;padding:14px 18px;border:1px dashed #c8d3de;border-radius:10px;background:#f8fafc;font-family:Tahoma,Arial,sans-serif">
+ <p style="margin:0 0 10px"><a href="{{ route('vouchers.index') }}">سجل السندات</a> · <a href="{{ route('vouchers.create',$voucher->voucher_type) }}">{{ $isReceipt ? 'سند قبض جديد' : 'سند صرف جديد' }}</a>@if($voucher->attachment_path) · <a href="{{ route('vouchers.attachment',$voucher->id) }}">المرفق</a>@endif</p>
  @php($mgr = in_array(\App\Support\Workspace::role(),['company_admin','manager'],true))
  @if($voucher->status==='pending_approval' && $mgr)
   <form method="POST" action="{{ route('vouchers.approve',$voucher->id) }}" style="display:inline">@csrf<button type="submit" style="padding:8px 14px;border:1px solid #1F6FEB;color:#fff;background:#1F6FEB;border-radius:6px;cursor:pointer">اعتماد وترحيل</button></form>

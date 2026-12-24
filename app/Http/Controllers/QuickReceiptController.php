@@ -86,25 +86,49 @@ class QuickReceiptController extends CompanyBaseController
         return '%'.$q.'%';
     }
 
-    /** Contacts matching name / phone / contract number / unit code (company + grants scoped). */
+    private static function digitsOnly(string $s): string
+    {
+        $s = strtr($s, ['٠'=>'0','١'=>'1','٢'=>'2','٣'=>'3','٤'=>'4','٥'=>'5','٦'=>'6','٧'=>'7','٨'=>'8','٩'=>'9',
+            '۰'=>'0','۱'=>'1','۲'=>'2','۳'=>'3','۴'=>'4','۵'=>'5','۶'=>'6','۷'=>'7','۸'=>'8','۹'=>'9']);
+        return (string) preg_replace('/\D+/', '', $s);
+    }
+
+    /** Contacts matching name / phone (any common format) / contract number / unit code (company + grants scoped). */
     private function searchContacts(int $c, string $term, int $limit = 15): Collection
     {
         $term = trim($term);
-        if (mb_strlen($term) < 1) return collect();
+        $grantedContacts = fn () => PropertyAccess::restricted(auth()->user())
+            ? $this->leaseScope($c)->pluck('contact_id') : null;
+
+        if ($term === '') {
+            $q = Contact::where('company_id', $c)->when($grantedContacts(), fn ($q, $ids) => $q->whereIn('id', $ids));
+            $activeIds = $this->leaseScope($c)->whereIn('status', ['active', 'ended'])->pluck('contact_id')->unique()->values();
+            if ($activeIds->isNotEmpty()) $q->whereIn('id', $activeIds);
+            return $q->orderBy('name')->limit($limit)->get();
+        }
+
         $like = self::likePattern($term);
+        $digits = self::digitsOnly($term);
         $leaseHits = $this->leaseScope($c)
             ->where(fn ($q) => $q->where('contract_number', 'like', $like)
                 ->orWhereHas('unit', fn ($u) => $u->where('code', 'like', $like)))
             ->pluck('contact_id');
         $q = Contact::where('company_id', $c)
-            ->where(fn ($q) => $q->where('name', 'like', $like)->orWhere('phone', 'like', $like)->orWhereIn('id', $leaseHits));
-        if (PropertyAccess::restricted(auth()->user())) {
-            $q->whereIn('id', $this->leaseScope($c)->pluck('contact_id'));
-        }
+            ->where(fn ($q) => $q->where('name', 'like', $like)->orWhere('phone', 'like', $like)->orWhereIn('id', $leaseHits)
+                ->when(strlen($digits) >= 4, fn ($w) => $w->orWhere('phone', 'like', '%'.substr($digits, -7).'%')));
+        if ($ids = $grantedContacts()) $q->whereIn('id', $ids);
         $needle = LocalAssistant::normalize($term);
-        return $q->orderBy('name')->limit($limit * 3)->get()
-            ->filter(function (Contact $ct) use ($needle, $leaseHits) {
-                if ($leaseHits->contains($ct->id) || $needle === '') return true;
+        $termIsPhone = strlen($digits) >= 4 && preg_match('/^[\d\s+\-().٠-٩]+$/u', $term);
+        return $q->orderBy('name')->limit($limit * 4)->get()
+            ->filter(function (Contact $ct) use ($needle, $digits, $leaseHits, $termIsPhone) {
+                if ($leaseHits->contains($ct->id)) return true;
+                if ($termIsPhone) {
+                    $pd = self::digitsOnly((string) $ct->phone);
+                    if ($pd === '') return false;
+                    if (str_contains($pd, $digits)) return true;
+                    $tail = min(9, strlen($pd), strlen($digits));
+                    return $tail >= 7 && substr($pd, -$tail) === substr($digits, -$tail);
+                }
                 return str_contains(LocalAssistant::normalize($ct->name.' '.$ct->phone), $needle);
             })->take($limit)->values();
     }
@@ -115,13 +139,19 @@ class QuickReceiptController extends CompanyBaseController
         $c = $this->companyId();
         $contact = null; $leases = collect(); $invoices = collect(); $results = collect(); $issuable = collect();
         $term = trim((string) $request->query('q', ''));
+        $selectedLeaseId = null;
         if ($request->filled('contact')) {
             $contact = Contact::where('company_id', $c)->findOrFail((int) $request->query('contact'));
             abort_unless($this->contactVisible($c, $contact), 404);
             $leases = $this->leaseScope($c)->where('contact_id', $contact->id)->whereIn('status', ['active', 'ended'])
                 ->with('unit.property')->orderByDesc('starts_on')->get();
-            $invoices = $this->openInvoices($c, $contact->id);
-            $issuable = $this->issuableInstallments($c, $leases);
+            if ($request->filled('lease_id')) {
+                $leaseId = (int) $request->query('lease_id');
+                abort_unless($leases->contains('id', $leaseId), 404);
+                $selectedLeaseId = $leaseId;
+            }
+            $invoices = $this->openInvoices($c, $contact->id, $selectedLeaseId);
+            $issuable = $this->issuableInstallments($c, $leases)->when($selectedLeaseId, fn ($rows) => $rows->where('lease_id', $selectedLeaseId)->values());
         } elseif ($term !== '') {
             $results = $this->searchContacts($c, $term);
             if ($results->count() === 1) {
@@ -132,7 +162,7 @@ class QuickReceiptController extends CompanyBaseController
         $today = $this->todayLog($c);
         $idempotencyKey = (string) Str::uuid();
         $horizon = self::issueHorizon($c);
-        return view('quick-receipt.index', compact('contact', 'leases', 'invoices', 'results', 'term', 'accounts', 'today', 'idempotencyKey', 'issuable', 'horizon'));
+        return view('quick-receipt.index', compact('contact', 'leases', 'invoices', 'results', 'term', 'accounts', 'today', 'idempotencyKey', 'issuable', 'horizon', 'selectedLeaseId'));
     }
 
     /** V13: how far ahead a rent receipt may issue scheduled dues automatically (company setting, default 31 days). */
@@ -162,11 +192,14 @@ class QuickReceiptController extends CompanyBaseController
         $c = $this->companyId();
         $request->validate(['q' => ['nullable', 'string', 'max:100']]);
         $rows = $this->searchContacts($c, (string) $request->query('q', ''));
-        $current = $this->leaseScope($c)->current()->whereIn('contact_id', $rows->pluck('id'))->with('unit')->get()->groupBy('contact_id');
+        $current = $this->leaseScope($c)->current()->whereIn('contact_id', $rows->pluck('id'))->with('unit.property')->get()->groupBy('contact_id');
         return response()->json(['results' => $rows->map(function (Contact $ct) use ($current) {
-            $lease = $current->get($ct->id)?->first();
+            $list = $current->get($ct->id);
+            $lease = $list?->first();
+            $leaseHint = $lease ? 'عقد '.$lease->contract_number.' · '.trim(($lease->unit?->property?->name ?? '').' / '.($lease->unit?->code ?? ''), ' /') : '';
+            if ($list && $list->count() > 1) $leaseHint .= ' (+'.($list->count() - 1).')';
             return ['id' => $ct->id, 'text' => $ct->name,
-                'hint' => trim(($ct->phone ? $ct->phone.' · ' : '').($lease ? 'عقد '.$lease->contract_number.' · وحدة '.$lease->unit?->code : ''), ' ·')];
+                'hint' => trim(($ct->phone ? $ct->phone.' · ' : '').$leaseHint, ' ·')];
         })->values()]);
     }
 
@@ -233,6 +266,7 @@ class QuickReceiptController extends CompanyBaseController
             'method' => ['required', Rule::in(\App\Support\PaymentMethods::activeCodes($c))],
             'financial_account_id' => ['required', 'integer', Rule::exists('financial_accounts', 'id')->where('company_id', $c)->where('is_active', true)],
             'reference' => ['nullable', 'string', 'max:120'],
+            'external_ref' => ['nullable', 'string', 'max:120'],
             'notes' => ['nullable', 'string', 'max:1000'],
             'allocate_oldest' => ['nullable', 'boolean'],
             'issue_dues' => ['nullable', 'boolean'],
@@ -290,7 +324,7 @@ class QuickReceiptController extends CompanyBaseController
                     'company_id' => $c, 'number' => 'TMP-'.Str::uuid(), 'idempotency_key' => $data['idempotency_key'],
                     'contact_id' => $contact->id, 'lease_id' => $data['lease_id'] ?? null,
                     'financial_account_id' => $data['financial_account_id'], 'amount' => $amount, 'paid_on' => $data['paid_on'],
-                    'method' => $data['method'], 'reference' => $data['reference'] ?? null,
+                    'method' => $data['method'], 'reference' => $data['reference'] ?? null, 'external_ref' => $data['external_ref'] ?? null,
                     'notes' => trim(($data['notes'] ?? '').($issued ? ' [مستحقات صدرت من جدول العقد: '.implode('، ', $issued).']' : '')) ?: null,
                     'created_by' => auth()->id(),
                 ]);
@@ -352,11 +386,16 @@ class QuickReceiptController extends CompanyBaseController
             ->findOrFail($receipt);
         abort_unless($record->contact && $this->contactVisible($c, $record->contact), 404);
         $this->assertReceiptVisible($record);
-        $data = ['company' => Workspace::company(), 'receipt' => $record, 'pdfMode' => $request->boolean('pdf')];
+        $company = Workspace::company();
+        $data = [
+            'company' => $company, 'receipt' => $record, 'pdfMode' => $request->boolean('pdf'), 'title' => 'سند قبض '.$record->number,
+            'shareText' => 'سند قبض رقم '.$record->number."\n".'الشركة: '.$company?->name."\n".'المستأجر: '.$record->contact?->name."\n"
+                .'التاريخ: '.$record->paid_on?->format('Y-m-d')."\n".'المبلغ: '.$company?->money($record->amount),
+        ];
         if ($data['pdfMode']) {
             return \App\Services\ArabicPdf::download(view('documents.quick-receipt', $data)->render(), 'receipt-'.$record->number.'.pdf', 'سند قبض '.$record->number);
         }
-        return view('documents.quick-receipt', $data);
+        return response()->view('documents.quick-receipt', $data)->header('Cache-Control', 'private, no-store, max-age=0');
     }
 
     /**

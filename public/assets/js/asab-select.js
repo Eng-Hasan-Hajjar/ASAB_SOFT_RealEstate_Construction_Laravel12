@@ -179,7 +179,7 @@
     var self = this;
     if (this.remote) {
       clearTimeout(this.timer);
-      if (!q.trim()) { this.items = this.localItems().filter(function (i) { return i.value !== ''; }); this.paint(this.items.length ? '' : 'اكتب حرفاً أو أكثر للبحث'); return; }
+      if (!q.trim()) { this.fetchRemote(''); return; }
       this.status.textContent = 'جارٍ البحث…';
       this.timer = setTimeout(function () { self.fetchRemote(q); }, 220);
       return;

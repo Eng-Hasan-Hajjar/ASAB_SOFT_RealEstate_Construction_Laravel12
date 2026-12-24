@@ -25,10 +25,11 @@
       <select id="qrTenant" name="contact" data-searchable data-remote="{{ route('quick-receipt.search') }}" data-autosubmit
               data-placeholder="ابحث بالاسم أو الجوال أو رقم العقد أو الوحدة…" aria-describedby="qrTenantHelp">
         <option value="">— اختر المستأجر —</option>
-        @if($contact)<option value="{{ $contact->id }}" selected>{{ $contact->name }}</option>@endif
+        @if($contact)<option value="{{ $contact->id }}" selected>{{ $contact->name }}{{ $contact->phone ? ' — '.$contact->phone : '' }}</option>@endif
       </select>
       <noscript><input type="search" name="q" value="{{ $term }}" maxlength="100" placeholder="الاسم أو الجوال أو رقم العقد أو الوحدة"></noscript>
       <button class="btn btn-primary" type="submit">عرض</button>
+      @if($contact)<a class="btn btn-outline" href="{{ route('quick-receipt.index') }}">مسح / مستأجر آخر</a>@endif
     </div>
     <small id="qrTenantHelp" class="tiny-label">يعمل البحث بالعربية والإنجليزية، ويتجاهل الهمزات والتشكيل.</small>
   </form>
@@ -66,10 +67,23 @@
       @endif
     </div>
 
+    @if($leases->count() > 1)
+    <form method="GET" action="{{ route('quick-receipt.index') }}" class="period-toolbar" style="margin:0 0 14px;padding:12px 14px">
+      <input type="hidden" name="contact" value="{{ $contact->id }}">
+      <div style="max-width:360px"><label class="field-label" for="qrLeaseFilter">قصر السداد والعرض على عقد</label>
+        <select id="qrLeaseFilter" name="lease_id" data-lease-filter data-native>
+          <option value="">كل عقود المستأجر</option>
+          @foreach($leases as $lease)<option value="{{ $lease->id }}" @selected((int) $selectedLeaseId === (int) $lease->id)>{{ $lease->contract_number }} — {{ $lease->unit?->property?->name }} / {{ $lease->unit?->code }}</option>@endforeach
+        </select></div>
+      <button class="btn btn-outline" type="submit">تصفية حسب العقد</button>
+    </form>
+    @endif
+
     <form method="POST" action="{{ route('quick-receipt.store') }}" class="v11-qr-form" data-qr-form>
       @csrf
       <input type="hidden" name="idempotency_key" value="{{ old('idempotency_key', $idempotencyKey) }}">
       <input type="hidden" name="contact_id" value="{{ $contact->id }}">
+      @if($selectedLeaseId)<input type="hidden" name="lease_id" value="{{ $selectedLeaseId }}">@endif
 
       <h3 class="v11-qr-h">المستحقات الإيجارية</h3>
       @if($invoices->isEmpty() && $issuable->isEmpty())
@@ -118,15 +132,10 @@
             </select>
             @if($accounts->isEmpty())<small class="tiny-label">لا توجد حسابات مالية نشطة — أضفها من <a href="{{ route('finance.index') }}">الصندوق والبنوك</a>.</small>@endif
           </div>
-          @if($leases->count() > 1)
-          <div><label class="field-label" for="qrLease">قصر التوزيع على عقد (إلزامي لإصدار مستحق عند تعدد العقود)</label>
-            <select id="qrLease" name="lease_id" data-native>
-              <option value="">كل العقود</option>
-              @foreach($leases as $lease)<option value="{{ $lease->id }}" @selected((int) old('lease_id')===$lease->id)>{{ $lease->contract_number }}</option>@endforeach
-            </select></div>
-          @endif
-          <div><label class="field-label" for="qrRef">مرجع العملية</label>
+          <div><label class="field-label" for="qrRef">مرجع العملية / التحويل</label>
             <input id="qrRef" name="reference" maxlength="120" value="{{ old('reference') }}" placeholder="رقم التحويل أو الإيصال"></div>
+          <div><label class="field-label" for="qrExternalRef">الرقم المرجعي الخارجي (اختياري)</label>
+            <input id="qrExternalRef" name="external_ref" maxlength="120" value="{{ old('external_ref') }}" placeholder="رقم إيصال المستأجر أو مرجع ورقي"><small class="tiny-label">رقم السند الآلي يُولّد تلقائياً ولا يتغير.</small></div>
           <div class="v11-span-2"><label class="field-label" for="qrNotes">ملاحظات</label>
             <input id="qrNotes" name="notes" maxlength="1000" value="{{ old('notes') }}"></div>
         </div>
@@ -175,13 +184,15 @@
     var issue = form.querySelector('[data-qr-issue]');
     var extra = issue && issue.checked ? parseFloat(issue.dataset.extra || '0') : 0;
     var cap = any ? sum : parseFloat(amount.dataset.total || '0') + extra;
-    amount.max = cap.toFixed(3);
+    amount.max = cap > 0 ? cap.toFixed(3) : '999999999999.999';
     if (!any && extra > 0 && parseFloat(amount.dataset.total || '0') === 0) return; // keep the suggested first installment
-    amount.value = cap.toFixed(3);
+    if (cap > 0) amount.value = cap.toFixed(3);
   }
   boxes.forEach(function (b) { b.addEventListener('change', recompute); });
   var issueBox = form.querySelector('[data-qr-issue]');
   if (issueBox) { issueBox.addEventListener('change', recompute); if (issueBox.checked) amount.max = (parseFloat(amount.dataset.total || '0') + parseFloat(issueBox.dataset.extra || '0')).toFixed(3); }
+  var leaseFilter = document.querySelector('[data-lease-filter]');
+  if (leaseFilter) leaseFilter.addEventListener('change', function () { if (typeof leaseFilter.form.requestSubmit === 'function') leaseFilter.form.requestSubmit(); else leaseFilter.form.submit(); });
   // Keep the account list consistent with the method: cash → صندوق, transfer/card → بنك (also enforced server-side).
   var method = form.querySelector('[data-qr-method]'), account = form.querySelector('[data-qr-account]');
   function syncAccounts() {

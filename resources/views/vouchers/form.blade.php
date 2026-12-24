@@ -31,12 +31,13 @@
    <select id="vAccount" name="financial_account_id" required data-native>@foreach($accounts as $a)<option value="{{ $a->id }}" @selected((int)old('financial_account_id')===$a->id)>{{ $a->name }} ({{ $a->type==='cash'?'صندوق':'بنك' }})</option>@endforeach</select></div>
   <div class="form-field"><label for="vMethod">طريقة الدفع <span class="required">*</span></label>
    <select id="vMethod" name="method" required data-native>@foreach($methods as $code=>$label)<option value="{{ $code }}" @selected(old('method')===$code)>{{ $label }}</option>@endforeach</select></div>
-  <div class="form-field"><label for="vRef">مرجع التحويل / رقم الإيصال</label><input id="vRef" name="reference" maxlength="120" value="{{ old('reference') }}"></div>
+  <div class="form-field"><label for="vRef">مرجع التحويل البنكي / الإيصال (اختياري)</label><input id="vRef" name="reference" maxlength="120" value="{{ old('reference') }}"></div>
+  <div class="form-field"><label for="vExternalRef">الرقم المرجعي الخارجي (اختياري)</label><input id="vExternalRef" name="external_ref" maxlength="120" value="{{ old('external_ref') }}" placeholder="رقم سند العميل / المورد أو مرجع الورقة"><small class="tiny-label">يظهر بجانب رقم السند الآلي الذي يُولّد تلقائياً ولا يتغير.</small></div>
 
   <div class="form-field"><label for="vParty">{{ $isReceipt ? 'الدافع (الاسم)' : 'المستلم (الاسم)' }} <span class="required">*</span></label><input id="vParty" name="party_name" maxlength="160" value="{{ old('party_name',$prefill['party_name']??'') }}" placeholder="{{ $isReceipt ? 'مستأجر / مالك / طرف خارجي' : 'فني / مورد / جهة خدمة' }}"></div>
   <div class="form-field"><label for="vPhone">الجوال</label><input id="vPhone" name="party_phone" maxlength="40" inputmode="tel" value="{{ old('party_phone',$prefill['party_phone']??'') }}"></div>
-  <div class="form-field"><label for="vContact">جهة الاتصال المسجلة (اختياري)</label>
-   <select id="vContact" name="contact_id" data-searchable data-remote="{{ route('lookup','contacts') }}"><option value="">غير محدد</option>
+  <div class="form-field"><label for="vContact">جهة الاتصال المسجلة (اختياري — تملأ الاسم والجوال)</label>
+   <select id="vContact" name="contact_id" data-searchable data-contact-autofill data-remote="{{ route('lookup','contacts') }}"><option value="">غير محدد</option>
     @if(!empty($prefill['contact_id']) && ($pc=\App\Models\Contact::where('company_id',$company->id)->find($prefill['contact_id'])))<option value="{{ $pc->id }}" selected>{{ $pc->name }}</option>@endif
    </select>
    <small class="tiny-label" data-kinds="owner_collection,owner_payout" hidden data-keep>إلزامي: المالك صاحب الأمانة.</small></div>
@@ -78,6 +79,16 @@
 @push('scripts')
 <script>
 document.querySelectorAll('form[data-once]').forEach(function(f){f.addEventListener('submit',function(){var b=f.querySelector('button[type=submit]');if(b){setTimeout(function(){b.disabled=true;b.textContent='جارٍ الحفظ…';},0);}});});
+(function(){
+ var sel=document.querySelector('[data-contact-autofill]'),party=document.getElementById('vParty'),phone=document.getElementById('vPhone');
+ if(!sel||!party||!phone)return;
+ var lastName='',lastPhone='';
+ sel.addEventListener('change',function(){
+  var opt=sel.options[sel.selectedIndex],name=opt&&opt.value?opt.textContent.trim():'',ph=opt?String(opt.dataset.hint||'').trim():'';
+  if(party.value===''||party.value===lastName){party.value=name;lastName=name;}
+  if(phone.value===''||phone.value===lastPhone){if(ph)phone.value=ph;lastPhone=ph;}
+ });
+})();
 </script>
 @endpush
 @endsection

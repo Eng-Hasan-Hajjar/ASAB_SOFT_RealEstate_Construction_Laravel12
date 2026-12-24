@@ -220,7 +220,7 @@
  <script src="{{ asset('assets/js/asab-v6.js') }}?v=6" defer></script>
  {{-- V10: PWA registration, professional confirm modals, review-before-save, double-submit prevention. --}}
  <script src="{{ asset('assets/js/asab-v10.js') }}?v=10.0" defer></script>
- <script src="{{ asset('assets/js/asab-select.js') }}?v=11.2" defer></script>
+ <script src="{{ asset('assets/js/asab-select.js') }}?v=11.3" defer></script>
  <script src="{{ asset('assets/js/asab-v13.js') }}?v=13.0" defer></script>
  @stack('scripts')
 </body>

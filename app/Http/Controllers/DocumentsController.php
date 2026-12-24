@@ -29,11 +29,15 @@ class DocumentsController extends CompanyBaseController
     private function document(Request $request, string $view, array $data, string $title, string $filename)
     {
         $data['pdfMode'] = $request->boolean('pdf');
+        $data['title'] = $title;
+        if (empty($data['shareText']) && !empty($data['company'])) {
+            $data['shareText'] = $title."\n".'الشركة: '.$data['company']->name;
+        }
         if ($data['pdfMode']) {
             $html = view($view, $data)->render();
             return ArabicPdf::download($html, $filename.'.pdf', $title);
         }
-        return view($view, $data);
+        return response()->view($view, $data)->header('Cache-Control', 'private, no-store, max-age=0');
     }
 
     /** سند قبض — Receipt voucher for a recorded invoice payment. */
@@ -42,7 +46,7 @@ class DocumentsController extends CompanyBaseController
         $this->financeOnly();
         $companyId = $this->companyId();
         $record = Payment::where('company_id', $companyId)
-            ->with(['invoice.contact', 'invoice.lease.unit.property', 'ledgerEntry'])
+            ->with(['invoice.contact', 'invoice.lease.unit.property', 'ledgerEntry.account', 'quickReceipt'])
             ->findOrFail($payment);
         $this->assertPropertyVisible($record->invoice?->lease?->unit?->property_id); // V11-P3 privacy
         $lease = $record->invoice?->lease;
@@ -54,9 +58,13 @@ class DocumentsController extends CompanyBaseController
             'unit' => $lease?->unit,
             'property' => $lease?->unit?->property,
             'contact' => $record->invoice?->contact,
+            'account' => $record->ledgerEntry?->account,
+            'externalRef' => $record->quickReceipt?->external_ref,
             'number' => 'RC-'.$companyId.'-'.str_pad((string) $record->id, 6, '0', STR_PAD_LEFT),
             'receiver' => $record->ledgerEntry?->created_by ? \App\Models\User::find($record->ledgerEntry->created_by)?->name : null,
         ];
+        $data['shareText'] = 'سند قبض رقم '.$data['number']."\n".'الشركة: '.$data['company']?->name."\n".'المستأجر: '.$data['contact']?->name."\n"
+            .'التاريخ: '.$record->paid_on."\n".'المبلغ: '.$data['company']?->money($record->amount);
         return $this->document($request, 'documents.receipt', $data, 'سند قبض '.$data['number'], 'receipt-'.$record->id);
     }
 
@@ -75,8 +83,11 @@ class DocumentsController extends CompanyBaseController
             'property' => $record->property,
             'unit' => $record->unit,
             'contact' => $record->contact,
-            'number' => $record->voucher_number ?: 'PV-'.$companyId.'-'.str_pad((string) $record->id, 6, '0', STR_PAD_LEFT),
+            'number' => 'PV-'.$companyId.'-'.str_pad((string) $record->id, 6, '0', STR_PAD_LEFT),
+            'externalRef' => $record->voucher_number,
         ];
+        $data['shareText'] = 'سند صرف رقم '.$data['number']."\n".'الشركة: '.$data['company']?->name."\n"
+            .'التاريخ: '.$record->posted_on?->toDateString()."\n".'المبلغ: '.$data['company']?->money($record->amount);
         return $this->document($request, 'documents.voucher', $data, 'سند صرف '.$data['number'], 'voucher-'.$record->id);
     }
 

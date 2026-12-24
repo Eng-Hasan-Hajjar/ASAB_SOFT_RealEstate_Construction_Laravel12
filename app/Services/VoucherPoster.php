@@ -55,6 +55,7 @@ final class VoucherPoster
                 'brokerage_commission_id' => $data['brokerage_commission_id'] ?? null, 'security_deposit_id' => $data['security_deposit_id'] ?? null,
                 'financial_account_id' => $data['financial_account_id'], 'amount' => round((float) $data['amount'], 3),
                 'voucher_date' => $data['voucher_date'], 'method' => $data['method'], 'reference' => $data['reference'] ?? null,
+                'external_ref' => $data['external_ref'] ?? null,
                 'description' => $data['description'], 'attachment_path' => $data['attachment_path'] ?? null, 'attachment_name' => $data['attachment_name'] ?? null,
                 'cost_bearer' => $data['cost_bearer'] ?? null, 'created_by' => $user->id,
             ]);

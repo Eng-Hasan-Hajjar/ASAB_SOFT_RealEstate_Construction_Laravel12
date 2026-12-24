@@ -1,7 +1,31 @@
 @extends('layouts.app')
 @section('title','التقارير والتحليلات')
 @section('content')
-<div class="page-heading"><div><span class="eyebrow">PERFORMANCE INTELLIGENCE</span><h1>تقارير الدخل والمصروفات</h1><p>تقارير شهرية حسب العقار مع حركة يومية ومؤشرات الإشغال والتحصيل.</p></div><a href="{{ route('reports.export',['month'=>$month]) }}" class="btn btn-outline">↓ تصدير CSV</a></div>
+@php($reportCompany = \App\Support\Workspace::company())
+<style>
+.report-print-head{display:none}
+@media print{
+ body{background:#fff!important}
+ .sidebar,.topbar,.period-toolbar,.report-actions,.page-footer,.doc-actions{display:none!important}
+ .shell{display:block!important}
+ .content{padding:0!important;max-width:none!important}
+ .report-print-head{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:2px solid #0B2439;padding-bottom:10px;margin-bottom:16px}
+ .report-print-head img{height:58px;width:auto;max-width:170px}
+ .panel,.stat-card{box-shadow:none!important;break-inside:avoid}
+}
+</style>
+<div class="report-print-head" aria-hidden="true">
+ <div style="display:flex;align-items:center;gap:12px">
+  <img src="{{ $reportCompany?->documentLogoPath() ? route('settings.logo') : asset('assets/images/brand.svg') }}" alt="">
+  <div><strong style="font-size:18px">{{ $reportCompany?->name }}</strong><br><small>{{ $reportCompany?->tax_number ? 'الرقم الضريبي: '.$reportCompany->tax_number : '' }}</small></div>
+ </div>
+ <div style="text-align:left;font-size:12px"><b>تقرير الدخل والمصروفات الشهري</b><br>الفترة: {{ $from }} — {{ $to }}</div>
+</div>
+<div class="page-heading"><div><span class="eyebrow">PERFORMANCE INTELLIGENCE</span><h1>تقارير الدخل والمصروفات</h1><p>تقارير شهرية حسب العقار مع حركة يومية ومؤشرات الإشغال والتحصيل.</p></div><div class="doc-actions report-actions"><button type="button" class="btn btn-primary" onclick="window.print()">طباعة التقرير</button><a href="{{ route('reports.export',['month'=>$month]) }}" class="btn btn-outline">↓ تصدير CSV</a></div></div>
+<div class="panel report-screen-brand" style="display:flex;align-items:center;gap:14px;margin-bottom:16px;padding:14px 18px">
+ <img src="{{ $reportCompany?->documentLogoPath() ? route('settings.logo') : asset('assets/images/brand.svg') }}" alt="شعار {{ $reportCompany?->name }}" style="height:48px;width:auto;max-width:140px">
+ <div><strong>{{ $reportCompany?->name }}</strong><div class="tiny-label">{{ $reportCompany?->tax_number ? 'الرقم الضريبي: '.$reportCompany->tax_number.' · ' : '' }}تقرير الفترة {{ $from }} — {{ $to }}</div></div>
+</div>
 <form method="GET" action="{{ route('reports.index') }}" class="period-toolbar panel"><div><label class="field-label">الشهر</label><input type="month" name="month" value="{{ $month }}" required></div><button class="btn btn-primary">عرض التقرير</button><span class="muted">الفترة: {{ $from }} — {{ $to }}</span></form>
 <div class="stats-grid reports-stats"><div class="stat-card"><span>إجمالي المقبوضات</span><strong>{{ \App\Support\Workspace::company()->money($income) }}</strong></div><div class="stat-card"><span>المصروفات النقدية</span><strong>{{ \App\Support\Workspace::company()->money($expense) }}</strong></div><div class="stat-card"><span>صافي التدفق</span><strong>{{ \App\Support\Workspace::company()->money($income-$expense) }}</strong></div><div class="stat-card"><span>تحصيل الإيجارات</span><strong>{{ \App\Support\Workspace::company()->money($rent) }}</strong></div></div>
 <div class="finance-tiles" style="margin-top:12px">{{-- V13 --}}<a class="stat-card" href="{{ route('finance.index',['from'=>$from,'to'=>$to,'class'=>'revenue']) }}"><span>إيرادات تشغيلية (صافي)</span><strong>{{ \App\Support\Workspace::company()->money($classes['revenue']) }}</strong><small class="muted">إيجار + سعي + رسوم</small></a><a class="stat-card" href="{{ route('finance.index',['from'=>$from,'to'=>$to,'class'=>'expense']) }}"><span>مصروفات تشغيلية (صافي)</span><strong>{{ \App\Support\Workspace::company()->money($classes['expense']) }}</strong></a><a class="stat-card" href="{{ route('finance.index',['from'=>$from,'to'=>$to,'class'=>'deposit']) }}"><span>تأمينات (التزام) صافي الشهر</span><strong>{{ \App\Support\Workspace::company()->money($classes['deposit']) }}</strong><small class="muted">ليست إيراداً</small></a><a class="stat-card" href="{{ route('finance.index',['from'=>$from,'to'=>$to,'class'=>'owner']) }}"><span>أموال الملاك صافي الشهر</span><strong>{{ \App\Support\Workspace::company()->money($classes['owner']) }}</strong></a><div class="stat-card"><span>صافي تشغيلي تقريبي</span><strong>{{ \App\Support\Workspace::company()->money($classes['operating_net']) }}</strong><small class="muted">أساس نقدي — ليس قائمة دخل محاسبية</small></div></div>
