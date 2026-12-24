@@ -316,7 +316,9 @@ class VoucherController extends CompanyBaseController
         $record = $this->find($voucher);
         abort_unless($record->attachment_path && Storage::disk('local')->exists($record->attachment_path), 404);
         abort_unless(str_starts_with($record->attachment_path, 'companies/'.$this->companyId().'/'), 404);
-        return Storage::disk('local')->download($record->attachment_path, $record->attachment_name ?: basename($record->attachment_path));
+        $response = Storage::disk('local')->download($record->attachment_path, $record->attachment_name ?: basename($record->attachment_path));
+        $response->headers->set('Cache-Control', 'private, no-store, max-age=0');
+        return $response;
     }
 
     public function approve(int $voucher)

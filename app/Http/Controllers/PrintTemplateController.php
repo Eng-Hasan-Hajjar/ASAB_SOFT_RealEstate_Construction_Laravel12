@@ -136,7 +136,8 @@ class PrintTemplateController extends CompanyBaseController
             'unit' => $lease ? trim(($lease->unit?->property?->name ?? '').' / '.($lease->unit?->code ?? '')) : null,
             'contract' => $lease?->contract_number, 'receiver' => $r->creator?->name,
         ];
-        return view('documents.preprinted', ['template' => $this->template($request), 'values' => $values, 'calibration' => false, 'voided' => $r->isVoided()]);
+        return response()->view('documents.preprinted', ['template' => $this->template($request), 'values' => $values, 'calibration' => false, 'voided' => $r->isVoided()])
+            ->header('Cache-Control', 'private, no-store, max-age=0');
     }
 
     /** Pre-printed print of a single invoice payment (receipts recorded from the invoice page). */
@@ -156,6 +157,7 @@ class PrintTemplateController extends CompanyBaseController
             'unit' => $lease ? trim(($lease->unit?->property?->name ?? '').' / '.($lease->unit?->code ?? '')) : null,
             'contract' => $lease?->contract_number, 'receiver' => \App\Models\User::find($p->created_by)?->name,
         ];
-        return view('documents.preprinted', ['template' => $this->template($request), 'values' => $values, 'calibration' => false, 'voided' => false]);
+        return response()->view('documents.preprinted', ['template' => $this->template($request), 'values' => $values, 'calibration' => false, 'voided' => false])
+            ->header('Cache-Control', 'private, no-store, max-age=0');
     }
 }
