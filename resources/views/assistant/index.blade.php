@@ -141,6 +141,13 @@ document.addEventListener('DOMContentLoaded',()=>{
   (Array.isArray(data.sources)?data.sources:[]).forEach(s=>{if(s&&safeInternal(s.url)){const a=el('a',null,s.label||'المصدر');a.href=s.url;links.append(a);}});
   if(links.childNodes.length)box.append(links);
  }
+ function retireOldDrafts(){
+  document.querySelectorAll('[data-active-draft="1"]').forEach(c=>{
+   c.removeAttribute('data-active-draft');
+   c.querySelectorAll('button').forEach(b=>{b.disabled=true;});
+   const n=c.querySelector('[data-draft-note]');if(n)n.textContent='أُحلّت هذه المسودة بمسودة أحدث — راجع أحدث بطاقة مقترحة.';
+  });
+ }
  function renderInto(box,data){
   box.textContent='';
   const st=['read_only','proposed','completed','cancelled'].includes(data.action_state)?data.action_state:'read_only';
@@ -154,14 +161,17 @@ document.addEventListener('DOMContentLoaded',()=>{
    tb.append(body);wrap.append(tb);box.append(wrap);
   }
   addLinks(box,data);
-  if(st==='proposed'&&data.draft&&/^\d{6}$/.test(String(data.draft.code)))attachDraftActions(box,String(data.draft.code));
+  if(st==='proposed'&&data.draft&&/^\d{6}$/.test(String(data.draft.code))){retireOldDrafts();attachDraftActions(box,String(data.draft.code));}
   if(Array.isArray(data.suggestions)&&data.suggestions.length){
    const s=el('div','v23w-links');data.suggestions.slice(0,5).forEach(q=>{if(typeof q!=='string')return;const b=el('button','v23w-q',q);b.type='button';b.addEventListener('click',()=>ask(q));s.append(b);});box.append(s);
   }
   scroll();
  }
  function attachDraftActions(box,code){
-  const card=el('div','v23w-card'),note=el('div',null,'بانتظار تأكيدك الصريح — رمز المسودة: '),c=el('code',null,code);note.append(c);
+  const card=el('div','v23w-card'),note=el('div',null,'بانتظار تأكيدك الصريح — رمز المسودة: ');
+  card.setAttribute('data-active-draft','1');
+  note.setAttribute('data-draft-note','1');
+  const c=el('code',null,code);note.append(c);
   const acts=el('div','v23w-actions'),ok=el('button','v23w-btn ok','تأكيد التنفيذ'),cancel=el('button','v23w-btn mut','إلغاء المسودة');
   ok.type='button';cancel.type='button';
   let finished=false;
