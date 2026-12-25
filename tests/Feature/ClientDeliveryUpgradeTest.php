@@ -171,6 +171,12 @@ final class ClientDeliveryUpgradeTest extends TestCase
         $this->actingAs($accountant)->get('/unit-statements/'.$u->id)->assertRedirect();
         $htmlRes = $this->actingAs($accountant)->get('/units-workspace/'.$u->id.'?tab=statement')->assertOk();
         $htmlRes->assertSee('الفترة من')->assertSee('تاريخ الدفع الفعلي');
+        foreach (['overview', 'lease', 'statement', 'payments', 'maintenance', 'documents'] as $tabName) {
+            $this->actingAs($accountant)->get('/units-workspace/'.$u->id.'?tab='.$tabName)->assertOk();
+        }
+        $this->actingAs($accountant)->get('/finance')->assertOk();
+        $this->actingAs($manager)->get('/workers/create')->assertOk();
+        $this->actingAs($this->user($c, 'company_admin'))->get('/staff')->assertOk();
         $this->actingAs($accountant)->get('/units-workspace/'.$u->id.'?tab=statement&export=csv')->assertOk()->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
         $pdf = $this->actingAs($accountant)->get('/units-workspace/'.$u->id.'?tab=statement&export=pdf')->assertOk();
         $this->assertStringStartsWith('%PDF', $pdf->getContent());
