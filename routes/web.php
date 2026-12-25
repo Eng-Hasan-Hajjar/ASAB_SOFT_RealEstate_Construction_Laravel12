@@ -67,7 +67,7 @@ Route::middleware(['auth','active'])->group(function(){
    Route::get('/analytics/collections',[\App\Http\Controllers\AnalyticsController::class,'collections'])->name('analytics.collections');
   });
   Route::get('/notifications',[\App\Http\Controllers\NotificationCenterController::class,'index'])->name('notifications.index');
-  Route::post('/notifications/generate',[\App\Http\Controllers\NotificationCenterController::class,'generate'])->middleware(['role:company_admin,manager','throttle:6,1'])->name('notifications.generate');
+  Route::post('/notifications/generate',[\App\Http\Controllers\NotificationCenterController::class,'generate'])->middleware(['role:company_admin','throttle:6,1'])->name('notifications.generate');
   Route::patch('/notifications/{alert}/read',[\App\Http\Controllers\NotificationCenterController::class,'read'])->whereNumber('alert')->name('notifications.read');
   Route::patch('/notifications/{alert}/unread',[\App\Http\Controllers\NotificationCenterController::class,'unread'])->whereNumber('alert')->name('notifications.unread');
   Route::patch('/notifications/{alert}/archive',[\App\Http\Controllers\NotificationCenterController::class,'archive'])->whereNumber('alert')->name('notifications.archive');
@@ -78,7 +78,6 @@ Route::middleware(['auth','active'])->group(function(){
    Route::get('/asab/receipts/{receipt}',[\App\Http\Controllers\AsabReceiptReviewController::class,'show'])->whereNumber('receipt')->name('asab.receipts.show');
    Route::post('/asab/receipts/{receipt}',[\App\Http\Controllers\AsabReceiptReviewController::class,'post'])->whereNumber('receipt')->name('asab.receipts.post');
   });
-  Route::get('/assistant',[AssistantController::class,'index'])->name('assistant.index');Route::post('/assistant/ask',[AssistantController::class,'ask'])->middleware('throttle:30,1')->name('assistant.ask');
   Route::get('/leases',[LeaseController::class,'index'])->name('leases.index');Route::get('/leases/create',[LeaseController::class,'create'])->name('leases.create');Route::post('/leases',[LeaseController::class,'store'])->name('leases.store');
   Route::get('/leases/{lease}',[LeaseController::class,'show'])->name('leases.show');Route::patch('/leases/{lease}/close',[LeaseController::class,'close'])->name('leases.close');
   Route::patch('/leases/{lease}/activate',[LeaseController::class,'activate'])->whereNumber('lease')->name('leases.activate');
@@ -271,4 +270,12 @@ Route::middleware(['auth','active'])->group(function(){
   });
  });
  Route::patch('/finance/accounts/{account}/responsible',[\App\Http\Controllers\FinanceController::class,'accountResponsible'])->whereNumber('account')->middleware('role:company_admin,manager')->name('finance.accounts.responsible');
+});
+
+// V23 authenticated web assistant: session identity only; field_worker gets strict self-task scope; portal roles excluded.
+Route::middleware(['auth','active','subscription'])->group(function(){
+ Route::get('/assistant',[AssistantController::class,'index'])->middleware('role:company_admin,manager,agent,accountant,viewer,field_worker')->name('assistant.index');
+ Route::post('/assistant/ask',[AssistantController::class,'ask'])->middleware(['role:company_admin,manager,agent,accountant,viewer,field_worker','throttle:30,1'])->name('assistant.ask');
+ Route::post('/assistant/actions/confirm',[AssistantController::class,'confirmAction'])->middleware(['role:company_admin,manager,agent,accountant,field_worker','throttle:20,1'])->name('assistant.actions.confirm');
+ Route::post('/assistant/actions/cancel',[AssistantController::class,'cancelAction'])->middleware(['role:company_admin,manager,agent,accountant,field_worker','throttle:20,1'])->name('assistant.actions.cancel');
 });
