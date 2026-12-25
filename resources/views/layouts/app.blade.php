@@ -60,7 +60,7 @@
     $collapsible=['التحليلات والإشعارات','الموظفون والحراس','التسويق والموقع','المشاريع والأعمال (وحدة اختيارية)','السجلات والمراجعة','إعدادات الإدارة'];
     $sections=$ownerHome ? ['إدارة المنصة'=>[
         ['platform.index','الشركات والعملاء','people','platform.*'],
-    ]] : ($workspaceRole==='field_worker' ? ['مهامي'=>[['field.index','مهامي وعقاراتي','check','field.*']]] : [
+    ]] : ($workspaceRole==='field_worker' ? ['مهامي'=>[['field.index','مهامي وعقاراتي','check','field.*'],['assistant.index','المساعد الذكي','spark','assistant.*']]] : [
         'الرئيسية'=>[['dashboard','لوحة المؤشرات','dashboard']],
         'العقارات والوحدات'=>[
             ['module:properties',null,'building'],['module:units',null,'door'],
@@ -91,7 +91,7 @@
             ['reports.index','التقارير المالية والتشغيلية','chart','reports.*'],
             ...($financeVisible?[['analytics.finance','تحليل المقبوضات والمصروفات','chart','analytics.finance']]:[]),
         ],
-        'التحليلات والإشعارات'=>[['analytics.index','الإحصائيات والتحليل الذكي','chart','analytics.index|analytics.insights|analytics.collections'],['notifications.index','مركز الإشعارات','bell','notifications.*'],['assistant.index','المساعد المحلي','spark','assistant.*']],
+        'التحليلات والإشعارات'=>[['analytics.index','الإحصائيات والتحليل الذكي','chart','analytics.index|analytics.insights|analytics.collections'],['notifications.index','مركز الإشعارات','bell','notifications.*'],['assistant.index','المساعد الذكي V23','spark','assistant.*']],
         'الموظفون والحراس'=>[
             ['workers.index','العاملون والحراس','people','workers.index|workers.show|workers.create|workers.edit'],
             ['workers.tasks','مهام المباني','check','workers.tasks'],

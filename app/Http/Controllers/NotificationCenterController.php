@@ -32,7 +32,7 @@ class NotificationCenterController extends CompanyBaseController
         $alerts = $query->orderByRaw("CASE severity WHEN 'critical' THEN 1 WHEN 'high' THEN 2 WHEN 'warning' THEN 3 ELSE 4 END")->latest('detected_at')->paginate(30)->withQueryString();
         $types = self::TYPES;
         $unreadCount = $this->unreadCount($company->id, $user);
-        $canGenerate = in_array(Workspace::role(), ['company_admin', 'manager'], true);
+        $canGenerate = Workspace::role() === 'company_admin';
         return view('notifications.index', compact('alerts', 'types', 'unreadCount', 'company', 'canGenerate'));
     }
 
@@ -67,7 +67,7 @@ class NotificationCenterController extends CompanyBaseController
 
     public function generate(Request $request)
     {
-        abort_unless(in_array(Workspace::role(), ['company_admin', 'manager'], true), 403);
+        abort_unless(Workspace::role() === 'company_admin', 403);
         $count = app(\App\Services\OperationalAlertGenerator::class)->generateCompany(Workspace::company());
         return back()->with('success', 'تم فحص بيانات الشركة وتحديث التنبيهات. التنبيهات النشطة: '.$count);
     }
