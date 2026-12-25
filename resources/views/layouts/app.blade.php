@@ -64,9 +64,11 @@
         'الرئيسية'=>[['dashboard','لوحة المؤشرات','dashboard']],
         'العقارات والوحدات'=>[
             ['module:properties',null,'building'],['module:units',null,'door'],
+            ['property-units.index','جدول الوحدات التشغيلي','door','property-units.*|unit-workspace.*|unit-statements.*'],
             ['explorer.index','الواجهة التفاعلية','layers','explorer.*'],
             // Maintenance belongs to property management, not to the optional projects module.
             ...(isset($modules['tickets'])?[['maintenance.index','الصيانة','tools','maintenance.*']]:[]),
+            ...(in_array($workspaceRole,['company_admin','manager','agent','accountant'],true)?[['maintenance-costs.index','سجل تكلفة الصيانة','tools','maintenance-costs.*']]:[]),
             ['meters.index','العدادات والاستهلاك','chart','meters.*'],
         ],
         'المستأجرون والعقود'=>[
@@ -82,6 +84,7 @@
             ['vouchers.create','سند قبض مباشر (سعي/تأمين/أخرى)','wallet','vouchers.create',['type'=>'receipt']],
             ['vouchers.create','سند صرف جديد','wallet','vouchers.create',['type'=>'disbursement']],
             ['vouchers.index','سجل السندات','document','vouchers.index|vouchers.show'],
+            ['handover.index','التسليم المالي للمحاسب','check','handover.*'],
         ]]:[]),
         'الحركات المالية'=>[
             ['finance.index','الحركات المالية (الصندوق والبنك)','wallet','finance.*'],

@@ -28,6 +28,7 @@
  <div class="words">{{ \App\Support\ArabicAmount::money($voucher->amount, $company->currency) }}</div>
 </div>
 <p style="margin:8px 0"><b>البيان:</b> {{ $voucher->description }}</p>
+@if($isReceipt)<p style="font-size:10px;color:#52687c;margin:4px 0">سند قبض مباشر — وثيقة تحصيل مستقلة عن ذمم الإيجار، ومرجعها الخارجي (في النظام المحاسبي الخارجي عند وجوده) يُعرض أعلاه.</p>@endif
 <p style="font-size:11px;color:#52687c;margin:6px 0 0">أنشأه: {{ $voucher->creator?->name ?? '—' }} · {{ $voucher->created_at?->format('Y-m-d H:i') }}@if($voucher->approver) · اعتمده: {{ $voucher->approver->name }} {{ $voucher->approved_at?->format('Y-m-d H:i') }}@endif</p>
 <table class="doc-sign" role="presentation">
  <tr>

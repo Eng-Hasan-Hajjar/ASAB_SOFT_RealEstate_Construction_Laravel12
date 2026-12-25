@@ -49,7 +49,7 @@ class WorkerController extends CompanyBaseController
     public function create()
     {
         $this->can(self::WRITE);
-        return view('workers.form', ['worker' => null, 'users' => $this->linkableUsers(null)]);
+        return view('workers.form', ['worker' => null, 'users' => $this->linkableUsers(null), 'properties' => PropertyScope::properties($this->companyId())]);
     }
 
     private function linkableUsers(?Worker $worker)
@@ -65,7 +65,8 @@ class WorkerController extends CompanyBaseController
         $data = $request->validate([
             'name' => ['required', 'string', 'max:160'], 'job_role' => ['required', Rule::in(array_keys(Worker::ROLES))],
             'phone' => ['nullable', 'string', 'max:40'], 'whatsapp' => ['nullable', 'string', 'max:30'],
-            'status' => ['required', Rule::in(array_keys(Worker::STATUS_LABELS))],
+            'status' => ['nullable', Rule::in(array_keys(Worker::STATUS_LABELS))],
+            'property_id' => ['nullable', 'integer', Rule::exists('properties', 'id')->where('company_id', $c)],
             'user_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('company_id', $c), Rule::unique('workers', 'user_id')->where('company_id', $c)->ignore($worker?->id)],
             'work_address' => ['nullable', 'string', 'max:255'], 'started_on' => ['nullable', 'date_format:Y-m-d'], 'notes' => ['nullable', 'string', 'max:2000'],
         ]);
@@ -77,20 +78,45 @@ class WorkerController extends CompanyBaseController
         return $data;
     }
 
+    private function assignPropertyScope(int $c, Worker $w, ?int $propertyId): void
+    {
+        if (!$propertyId) return;
+        $map = ['office_manager' => 'property_manager', 'property_manager' => 'property_manager', 'admin_assistant' => 'property_manager',
+            'admin' => 'property_manager', 'cleaner' => 'cleaner', 'guard' => 'primary_guard'];
+        $role = $map[$w->job_role] ?? 'technician';
+        WorkerAssignment::firstOrCreate(['company_id' => $c, 'worker_id' => $w->id, 'property_id' => $propertyId, 'role' => $role, 'ends_on' => null],
+            ['starts_on' => now()->toDateString(), 'created_by' => auth()->id()]);
+    }
+
     public function store(Request $request)
     {
         $this->can(self::WRITE);
+        $c = $this->companyId();
         $data = $this->validated($request, null);
-        $w = Worker::create($data + ['company_id' => $this->companyId()]);
+        $propertyId = isset($data['property_id']) ? (int) $data['property_id'] : null;
+        unset($data['property_id']);
+        if (!empty($data['phone']) && Worker::where('company_id', $c)->where('phone', $data['phone'])->exists()) {
+            throw ValidationException::withMessages(['phone' => 'رقم الجوال مسجل لعامل آخر في الشركة. عدّل السجل الحالي بدلاً من إنشاء سجل مكرر.']);
+        }
+        if (empty($data['phone']) && Worker::where('company_id', $c)->where('name', trim($data['name']))->where('job_role', $data['job_role'])->where('status', 'active')->exists()) {
+            throw ValidationException::withMessages(['name' => 'يوجد عامل نشط بنفس الاسم والوظيفة وبدون جوال. عدّل السجل الحالي أو أضف رقم الجوال لتمييز شخص آخر.']);
+        }
+        $data['status'] = $data['status'] ?? 'active';
+        $data['name'] = trim($data['name']);
+        $w = DB::transaction(function () use ($c, $data, $propertyId) {
+            $w = Worker::create($data + ['company_id' => $c]);
+            $this->assignPropertyScope($c, $w, $propertyId);
+            return $w;
+        });
         Audit::record('created', 'workers', $w->id, 'إضافة عامل/موظف '.$w->name.' ('.$w->roleLabel().')');
-        return redirect()->route('workers.show', $w->id)->with('success', 'تم حفظ بيانات العامل. يمكنك الآن تكليفه بعقار.');
+        return redirect()->route('workers.show', $w->id)->with('success', 'تم حفظ بيانات الموظف/العامل في الدليل دون إنشاء حساب دخول. يمكنك استكمال رقم الجوال لاحقاً.');
     }
 
     public function edit(int $worker)
     {
         $this->can(self::WRITE);
         $w = Worker::where('company_id', $this->companyId())->findOrFail($worker);
-        return view('workers.form', ['worker' => $w, 'users' => $this->linkableUsers($w)]);
+        return view('workers.form', ['worker' => $w, 'users' => $this->linkableUsers($w), 'properties' => PropertyScope::properties($this->companyId())]);
     }
 
     public function update(Request $request, int $worker)
@@ -98,7 +124,17 @@ class WorkerController extends CompanyBaseController
         $this->can(self::WRITE);
         $w = Worker::where('company_id', $this->companyId())->findOrFail($worker);
         $before = $w->getAttributes();
-        $w->update($this->validated($request, $w));
+        $data = $this->validated($request, $w);
+        $propertyId = isset($data['property_id']) ? (int) $data['property_id'] : null;
+        unset($data['property_id']);
+        $data['status'] = $data['status'] ?? $w->status;
+        if (!empty($data['phone']) && Worker::where('company_id', $w->company_id)->where('phone', $data['phone'])->whereKeyNot($w->id)->exists()) {
+            throw ValidationException::withMessages(['phone' => 'رقم الجوال مسجل لعامل آخر في الشركة.']);
+        }
+        DB::transaction(function () use ($w, $data, $propertyId) {
+            $w->update($data);
+            $this->assignPropertyScope((int) $w->company_id, $w, $propertyId);
+        });
         [$old, $new] = Audit::diff($before, $w->getAttributes());
         unset($old['updated_at'], $new['updated_at']);
         Audit::record('updated', 'workers', $w->id, 'تعديل بيانات '.$w->name, null, $old ?: null, $new ?: null);

@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 class User extends Authenticatable {
  use Notifiable;
- protected $fillable=['company_id','name','email','password','role','is_active','scope_properties'];
+ protected $fillable=['company_id','name','email','phone','password','role','is_active','scope_properties'];
  protected $hidden=['password','remember_token','mfa_secret','mfa_recovery_codes'];
  protected function casts():array {return ['email_verified_at'=>'datetime','password'=>'hashed','is_active'=>'boolean','scope_properties'=>'boolean','mfa_secret'=>'encrypted','mfa_recovery_codes'=>'encrypted:array','mfa_enabled_at'=>'datetime','last_login_at'=>'datetime'];}
  public function hasMfa():bool {return $this->mfa_enabled_at!==null && !empty($this->mfa_secret);}

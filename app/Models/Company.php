@@ -24,8 +24,7 @@ class Company extends Model {
   return 'data:'.$mime.';base64,'.base64_encode((string)file_get_contents($path));
  }
  public function documentFooterText():string {
-  $name=trim((string)$this->name);
-  return 'هذا المستند صادر إلكترونياً عن '.$name.' ويُحفظ ضمن سجلاتها المالية المعتمدة.'.($this->phone?' للاستفسار: '.$this->phone:'');
+  return 'هذا المستند صادر إلكترونياً عن '.trim((string)$this->name);
  }
  // ---- V11 Phase 2 settings ------------------------------------------------------------
  /** Defaults keep the current behaviour: optional modules stay ON, public maintenance portal and advance credit OFF. */

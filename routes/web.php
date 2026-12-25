@@ -16,6 +16,10 @@ Route::post('/c/{slug}/maintenance',[\App\Http\Controllers\MaintenancePortalCont
 Route::get('/login/mfa',[\App\Http\Controllers\MfaController::class,'challenge'])->name('mfa.challenge');
 Route::post('/login/mfa',[\App\Http\Controllers\MfaController::class,'verify'])->middleware('throttle:5,1')->name('mfa.verify');
 Route::middleware('guest')->group(function(){Route::get('/login',[AuthController::class,'create'])->name('login');Route::post('/login',[AuthController::class,'store'])->middleware('throttle:6,1')->name('login.store');});
+Route::middleware('guest')->group(function(){
+ Route::get('/reset-password/{token}',[\App\Http\Controllers\PasswordResetController::class,'show'])->name('password.reset');
+ Route::post('/reset-password',[\App\Http\Controllers\PasswordResetController::class,'update'])->middleware('throttle:6,1')->name('password.update');
+});
 Route::middleware(['auth','active'])->group(function(){
  Route::post('/logout',[AuthController::class,'destroy'])->name('logout');
  Route::get('/profile/mfa',[\App\Http\Controllers\MfaController::class,'setup'])->name('mfa.setup');
@@ -250,4 +254,21 @@ Route::middleware(['auth','active'])->group(function(){
   Route::put('/manage/{module}/{id}',[ModuleController::class,'update'])->whereNumber('id')->name('modules.update');
   Route::delete('/manage/{module}/{id}',[ModuleController::class,'destroy'])->whereNumber('id')->name('modules.destroy');
  });
+ // Client operational delivery upgrade (server-side role and company/property scope enforced in controllers too).
+ Route::middleware(['role:company_admin,manager,agent,accountant,viewer','subscription'])->group(function(){
+  Route::get('/property-units',[\App\Http\Controllers\UnitWorkspaceController::class,'grid'])->name('property-units.index');
+  Route::get('/units-workspace/{unit}',[\App\Http\Controllers\UnitWorkspaceController::class,'unit'])->whereNumber('unit')->name('unit-workspace.show');
+  Route::get('/unit-statements/{unit}',fn(int $unit)=>redirect()->route('unit-workspace.show',['unit'=>$unit,'tab'=>'statement']))->whereNumber('unit')->name('unit-statements.show');
+  Route::get('/maintenance-costs',[\App\Http\Controllers\MaintenanceCostRegisterController::class,'index'])->middleware('role:company_admin,manager,agent,accountant')->name('maintenance-costs.index');
+  Route::post('/maintenance-costs',[\App\Http\Controllers\MaintenanceCostRegisterController::class,'store'])->middleware('role:company_admin,manager,agent')->name('maintenance-costs.store');
+  Route::middleware('role:company_admin,manager,accountant')->prefix('handover')->name('handover.')->group(function(){
+   Route::get('/',[\App\Http\Controllers\FinancialHandoverController::class,'index'])->name('index');
+   Route::post('/batches',[\App\Http\Controllers\FinancialHandoverController::class,'store'])->name('store');
+   Route::get('/batches/{batch}',[\App\Http\Controllers\FinancialHandoverController::class,'show'])->whereNumber('batch')->name('show');
+   Route::post('/batches/{batch}/confirm',[\App\Http\Controllers\FinancialHandoverController::class,'confirm'])->whereNumber('batch')->name('confirm');
+   Route::get('/batches/{batch}/pdf',[\App\Http\Controllers\FinancialHandoverController::class,'pdf'])->whereNumber('batch')->name('pdf');
+   Route::get('/batches/{batch}/export',[\App\Http\Controllers\FinancialHandoverController::class,'export'])->whereNumber('batch')->name('export');
+  });
+ });
+ Route::patch('/finance/accounts/{account}/responsible',[\App\Http\Controllers\FinanceController::class,'accountResponsible'])->whereNumber('account')->middleware('role:company_admin,manager')->name('finance.accounts.responsible');
 });

@@ -18,12 +18,29 @@ class StaffController extends CompanyBaseController {
   abort_if($user->role==='super_admin',404);
   abort_if($user->role==='company_admin' && $this->role()!=='company_admin',403,'لا يمكن للمدير تعديل حساب مدير الشركة.');
  }
- public function index(){ $users=User::where('company_id',$this->companyId())->orderBy('name')->paginate(20);return view('settings.staff',compact('users')); }
+ public function index(){ $users=User::where('company_id',$this->companyId())->orderBy('name')->paginate(20);$properties=Property::where('company_id',$this->companyId())->orderBy('name')->get(['id','name']);return view('settings.staff',compact('users','properties')); }
  public function store(Request $request){
+  $c=$this->companyId();
+  $sendActivation=$request->boolean('send_activation')||!$request->filled('password');
   $data=$request->validate(['name'=>['required','string','max:255'],'email'=>['required','email','max:255','unique:users,email'],
-   'password'=>['required','string','min:12','confirmed'],'role'=>['required',Rule::in($this->assignableRoles())]]);
-  $user=User::create([...$data,'company_id'=>$this->companyId(),'is_active'=>true]);
-  Audit::record('created','users',$user->id,'إضافة موظف');return back()->with('success','تم إضافة الموظف.');
+   'phone'=>['nullable','string','max:40'],
+   'password'=>[$sendActivation?'nullable':'required','string','min:12','confirmed'],'role'=>['required',Rule::in($this->assignableRoles())],
+   'scope_properties'=>['sometimes','boolean'],'property_ids'=>['nullable','array'],'property_ids.*'=>['integer',Rule::exists('properties','id')->where('company_id',$c)]]);
+  $user=DB::transaction(function()use($data,$c,$sendActivation){
+   $user=User::create(['name'=>trim($data['name']),'email'=>strtolower(trim($data['email'])),'phone'=>$data['phone']??null,
+    'password'=>$data['password']??\Illuminate\Support\Str::random(48),'role'=>$data['role'],'company_id'=>$c,'is_active'=>true,
+    'scope_properties'=>(bool)($data['scope_properties']??false)||!empty($data['property_ids'])]);
+   foreach($data['property_ids']??[] as $pid){PropertyAccessGrant::create(['company_id'=>$c,'user_id'=>$user->id,'property_id'=>$pid,'can_view_property'=>true,'can_view_rent_price'=>true,'can_view_sale_price'=>false,'can_edit_prices'=>false]);}
+   return $user;
+  });
+  PropertyAccess::forgetCache($user->id);
+  Audit::record('created','users',$user->id,'إضافة حساب دخول '.($sendActivation?'برابط تفعيل آمن':'بكلمة مرور مشفرة'));
+  if($sendActivation){
+   $token=\Illuminate\Support\Facades\Password::broker()->createToken($user);
+   $url=route('password.reset',['token'=>$token]).'?email='.urlencode($user->email);
+   return redirect()->route('staff.index')->with('success','تم إنشاء الحساب دون كشف كلمة مرور. أرسل رابط التفعيل الخاص أدناه للبريد المؤكد عبر قناة موثوقة (صالح 60 دقيقة ومرة واحدة).')->with('activation_url',$url);
+  }
+  return back()->with('success','تم إضافة حساب الموظف.');
  }
  public function toggle(User $user){
   $this->guardTarget($user);

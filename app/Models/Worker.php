@@ -10,7 +10,8 @@ class Worker extends Model
     protected $casts = ['started_on' => 'date:Y-m-d'];
     public const ROLES = ['guard' => 'حارس / ناطور', 'maintenance_worker' => 'عامل صيانة', 'electrician' => 'فني كهرباء', 'plumber' => 'سباك',
         'cleaner' => 'عامل نظافة', 'property_manager' => 'مدير عقار', 'maintenance_supervisor' => 'مشرف صيانة', 'accountant' => 'محاسب',
-        'admin' => 'إداري', 'external_provider' => 'مزود خدمة خارجي', 'technician' => 'فني عام'];
+        'admin' => 'إداري', 'external_provider' => 'مزود خدمة خارجي', 'technician' => 'فني عام',
+        'office_manager' => 'مدير المكتب', 'admin_assistant' => 'مساعد إداري', 'carpenter' => 'نجار'];
     public const STATUS_LABELS = ['active' => 'على رأس العمل', 'inactive' => 'متوقف'];
 
     public function user() { return $this->belongsTo(User::class); }

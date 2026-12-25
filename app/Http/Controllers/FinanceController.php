@@ -36,10 +36,12 @@ class FinanceController extends CompanyBaseController {
   // V13: cash in/out is not all revenue/expense — deposits, owner trust money and refunds are shown apart.
   $classes=\App\Support\FinanceClassification::totals(clone $base);
   $entries=(clone $base)->with(['account','property','unit'])->orderByDesc('posted_on')->orderByDesc('id')->paginate(18)->withQueryString();
-  $accounts=FinancialAccount::where('company_id',$c)->withSum(['entries as total_in'=>fn($q)=>$q->where('direction','in')],'amount')->withSum(['entries as total_out'=>fn($q)=>$q->where('direction','out')],'amount')->orderBy('id')->get();
+  $accounts=FinancialAccount::where('company_id',$c)->with('responsibleUser:id,name')->withSum(['entries as total_in'=>fn($q)=>$q->where('direction','in')],'amount')->withSum(['entries as total_out'=>fn($q)=>$q->where('direction','out')],'amount')->orderBy('id')->get();
+  if(!in_array($this->role(),['company_admin','manager','accountant'],true)){$entries->getCollection()->each(fn($e)=>$e->setAttribute('bank_reference',$e->bank_reference?'•••• مخفي':null));}
   $properties=Property::where('company_id',$c)->orderBy('name')->get();$units=Unit::where('company_id',$c)->with('property')->orderBy('code')->get();
   $contacts=Contact::where('company_id',$c)->orderBy('name')->limit(500)->get();
-  return view('finance.index',compact('accounts','entries','income','expense','from','to','filter','properties','units','contacts','classes'));
+  $users=\App\Models\User::where('company_id',$c)->where('is_active',true)->orderBy('name')->get(['id','name']);
+  return view('finance.index',compact('accounts','entries','income','expense','from','to','filter','properties','units','contacts','classes','users'));
  }
  public function account(Request $request){
   abort_unless(in_array($this->role(),['company_admin','manager'],true),403);
@@ -47,11 +49,21 @@ class FinanceController extends CompanyBaseController {
    'name'=>['required','string','max:150',Rule::unique('financial_accounts','name')->where('company_id',$c)],
    'type'=>['required',Rule::in(['cash','bank'])],'bank_name'=>['nullable','string','max:100'],
    'opening_balance'=>['required','numeric','decimal:0,3'],
+   'responsible_user_id'=>['nullable','integer',Rule::exists('users','id')->where('company_id',$c)->where('is_active',true)],
   ]);
   $currency=\App\Support\Workspace::company()->currency;
   $acc=FinancialAccount::create([...$data,'company_id'=>$c,'currency'=>$currency,'is_active'=>true]);
   Audit::record('created','financial_accounts',$acc->id,'إضافة حساب مالي '.$acc->name);
   return back()->with('success','تمت إضافة الحساب المالي.');
+ }
+ public function accountResponsible(Request $request,int $account){
+  abort_unless(in_array($this->role(),['company_admin','manager'],true),403);
+  $c=$this->companyId();
+  $data=$request->validate(['responsible_user_id'=>['nullable','integer',Rule::exists('users','id')->where('company_id',$c)->where('is_active',true)]]);
+  $acc=FinancialAccount::where('company_id',$c)->findOrFail($account);
+  $acc->update(['responsible_user_id'=>$data['responsible_user_id']??null]); // never touches balances or opening_balance
+  Audit::record('updated','financial_accounts',$acc->id,'تحديث الموظف المسؤول عن المصدر المالي');
+  return back()->with('success','تم تحديث الموظف المسؤول دون تغيير أي رصيد.');
  }
  public function entry(Request $request){
   $this->canWrite();$c=$this->companyId();
