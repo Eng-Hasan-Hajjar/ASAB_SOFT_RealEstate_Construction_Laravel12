@@ -1,10 +1,10 @@
 @extends('layouts.app')
-@section('title','صلاحيات الوكيل العقاري')
+@section('title','ربط حسابات الوكيل بالقنوات')
 @section('content')
-<div class="page-heading"><div><h1>صلاحيات الوكيل العقاري</h1><p>أسوار الخليج · ربط حسابات تيليجرام بأدوار موثقة.</p></div><a class="btn" href="{{ route('agent-knowledge.index') }}">معرفة الوكيل</a></div>
+<div class="page-heading"><div><h1>ربط حسابات الوكيل بالقنوات</h1><p>أسوار الخليج · ربط حسابات تيليجرام أو واتساب بأدوار موثقة بالسجل التعريفي (لا بالاسم وحده).</p></div><a class="btn" href="{{ route('agent-knowledge.index') }}">معرفة الوكيل</a></div>
 <div class="panel" style="padding:1.25rem;margin-bottom:1rem">
 <h2>اعتماد هوية</h2>
-<p>اطلب من الشخص أن يكتب «ربط حسابي» للوكيل، ثم يقدم لك الرمز عبر قناة موثوقة. تحقق من هوية الشخص وملكيته لحساب تيليجرام قبل الاعتماد. الرمز صالح عشر دقائق والربط 24 ساعة.</p>
+<p>اطلب من الشخص أن يكتب «ربط حسابي» للوكيل في قناته (تيليجرام أو واتساب)، ثم يقدم لك الرمز عبر قناة موثوقة. تحقق من هوية الشخص وملكيته لحساب القناة قبل الاعتماد. الرمز صالح عشر دقائق والربط 24 ساعة.</p>
 <form method="POST" action="{{ route('agent-operations.bind') }}">
 @csrf
 <label for="code">رمز الربط</label><input id="code" name="code" required maxlength="12" pattern="[A-Fa-f0-9]{12}" dir="ltr" autocomplete="off" style="display:block;margin:.5rem 0">

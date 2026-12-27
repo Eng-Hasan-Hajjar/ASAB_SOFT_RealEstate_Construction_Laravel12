@@ -376,7 +376,6 @@
     form.dataset.submitting = '1';
     applyMode();
     setTimeout(function () {
-    setTimeout(function () {
       form.querySelectorAll('[data-qr-submit]').forEach(function (b) { b.disabled = true; });
     }, 0);
   });

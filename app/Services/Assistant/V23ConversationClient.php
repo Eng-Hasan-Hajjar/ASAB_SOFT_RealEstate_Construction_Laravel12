@@ -43,7 +43,7 @@ class V23ConversationClient
         return 'web-c'.(int) $user->company_id.'-u'.(int) $user->id;
     }
 
-    public function ask(User $user, string $question): ?array
+    public function ask(User $user, string $question, bool $resetContext = false): ?array
     {
         if (!$this->supports($user) || ($url = $this->endpoint()) === null) return null;
         $trace = bin2hex(random_bytes(12));
@@ -53,6 +53,7 @@ class V23ConversationClient
                     'customer_id' => $this->customerId($user),
                     'message_id' => 'web-'.(int) $user->id.'-'.$trace,
                     'text' => $question,
+                    'reset_context' => $resetContext,
                     'channel' => 'web',
                     'web_user' => (int) $user->id,
                     'trace_id' => $trace,

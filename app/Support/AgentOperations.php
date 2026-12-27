@@ -301,7 +301,7 @@ final class AgentOperations
                 // Durable idempotency marker within description; re-read on retry even if process crashed after commit.
                 $marker='[ASAB-TG:'.$draft['key'].']';
                 $desc=$draft['description']."\n".$marker;
-                $ticket=DB::transaction(function () use ($lease,$id,$desc,$draft) {
+                $ticket=DB::transaction(function () use ($lease,$id,$desc,$draft,$channel) {
                     $current=self::tenantLeases($id)->whereKey($lease->id)->lockForUpdate()->first();
                     if (!$current || (int)$current->unit_id!==(int)$lease->unit_id || !self::units()->whereKey($current->unit_id)->where('property_id',$lease->unit->property_id)->exists()) throw new RuntimeException('lease changed');
                     $existing=MaintenanceTicket::where('company_id',self::C)->where('lease_id',$lease->id)->where('contact_id',$id)->where('description',$desc)->first();

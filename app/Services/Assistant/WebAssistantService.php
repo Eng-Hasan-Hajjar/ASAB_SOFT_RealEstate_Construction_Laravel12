@@ -38,7 +38,7 @@ class WebAssistantService
         }
 
         if ($this->sharedEngine && $this->sharedEngine->supports($user)) {
-            $shared = $this->sharedEngine->ask($user, $question);
+            $shared = $this->sharedEngine->ask($user, $question, $resetContext);
             if ($shared !== null) return $this->cleanResponse($shared);
         }
 

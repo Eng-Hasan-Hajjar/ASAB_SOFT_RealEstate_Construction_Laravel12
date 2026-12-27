@@ -1236,7 +1236,30 @@ def is_maint_followup(q, ctx):
 def maint_is_timing_or_ack_only(q):
     x = norm(q).strip()
     if maint_is_skip(q): return True
-    return bool(re.fullmatch(r'(?:(?:نعم|اي|ايه|ايوه|اه|تمام|اكيد|صح)\s+)*(?:مستمر(?:ة)?|متقطع|بدأ|بدات)?\s*(?:اليوم|امس|أمس|مبارح|منذ\s+[^،,]{1,20}|بدون موعد)?(?:\s+(?:وبدأ|بدأ|بدات)\s+(?:اليوم|امس|أمس|مبارح))?\.?', x)) and bool(re.search(r'مستمر|متقطع|اليوم|امس|أمس|منذ|توقف', x))
+    # norm() normalizes hamza/ba characters (بدأ -> بدا, أمس -> امس); never use unnormalized variants here.
+    if maint_fault_label(q): return False
+    return bool(re.search(r'مستمر|متقطع|بدا|بدات|اليوم|امس|مبارح|منذ|توقف', x) and len(x.split()) <= 12)
+
+def is_fault_correction(q):
+    t = ascii_digits(staff_input(q)).strip()
+    return bool(re.search(r'قصدي|اقصد|ليس\s+.+بل\s+|(?:غير|غيّر|صحح|تصحيح)\s+(?:الوصف|العطل)', t))
+
+def extract_corrected_fault(q):
+    text = ascii_digits(staff_input(q)).strip().rstrip('؟.!،,')
+    m = re.search(r'(?:قصدي|اقصد)\s+(.+?)\s+(?:وليس|مو|مش|ليس)\s+(.+)$', text) or re.search(r'ليس\s+(.+?)\s+بل\s+(.+)$', text)
+    new_d = m.group(1).strip() if m else None
+    if not new_d:
+        m = re.match(r'^(?:لا\s*[,،]?\s*)?(?:قصدي|اقصد)\s+(.+)$', text)
+        if m: new_d = m.group(1).strip()
+        else:
+            m = re.match(r'^(?:غير|غيّر|بدل|بدّل|صحح|تصحيح)\s+(?:الوصف|العطل|المشكله)?\s*(?:الى|:)\s*(.+)$', text)
+            if m: new_d = m.group(1).strip()
+    if not new_d: return ''
+    new_d = re.sub(r'^[\s،,:：\-]+|[\s،,:：\-]+$','', new_d)[:180]
+    if new_d and not re.search(r'عطل|تسريب|تسرب|خرب|مشكله', norm(new_d)):
+        lbl = maint_fault_label(new_d)
+        if lbl: return 'عطل في ' + new_d
+    return new_d
 
 def maint_extract(q, flow):
     """Update slots without ever re-asking for a slot already filled. Returns (changed, correction, question_only)."""
@@ -1280,7 +1303,7 @@ def maint_extract(q, flow):
         if flow.get('started') != 'أول أمس': flow['started'] = 'أول أمس'; changed = True
     elif re.search(r'(?:بدأ|بدات|منذ|من|يوم)?\s*(?:أمس|امس|مبارح)', x):
         if flow.get('started') != 'أمس': flow['started'] = 'أمس'; changed = True
-    elif re.search(r'(?:بدأ|بدات)\s+اليوم|(?:من|منذ)\s+(?:اليوم|صباح اليوم)|(?:^|\s)اليوم(?:\s|$)', x):
+    elif re.search(r'(?:بدأ|بدا|بدات)\s+اليوم|(?:من|منذ)\s+(?:اليوم|صباح اليوم)|(?:^|\s)اليوم(?:\s|$)', x):
         if flow.get('started') != 'اليوم': flow['started'] = 'اليوم'; changed = True
     sm = re.search(r'منذ\s+([0-9٠-٩]+\s*(?:ساعه|ساعه|ساعات|يوم|ايام|أسبوع|اسبوع|أسابيع|اسابيع)|[^،,]{1,18})', text)
     if sm and not flow.get('started'):
@@ -1310,8 +1333,11 @@ def maint_extract(q, flow):
             if fault_lbl and (not base_cur or norm(base_cur) in (norm(fault_lbl), 'عطل في ' + norm(fault_lbl)) or len(clause) > len(base_cur)):
                 new_base = clause if re.search(r'عطل|تسريب|تسرب|خرب|لا يعمل|ما يشتغل', norm(clause)) else ('عطل في ' + fault_lbl if fault_lbl == norm(clause) or norm(fault_lbl) in norm(clause) else clause)
                 if flow.get('description') != new_base: flow['description'] = new_base; changed = True
-            elif not base_cur or norm(clause) != norm(base_cur):
+            elif not base_cur:
                 flow['description'] = clause; changed = True
+            elif fault_lbl and norm(clause) != norm(base_cur) and re.search(r'عطل|تسريب|تسرب|خرب|مكسور', norm(clause)):
+                # Explicit additional/new fault statement, never a bare property/location answer.
+                if len(clause) <= 190: flow['description'] = clause; changed = True
         if fault_lbl and not flow.get('fault'): flow['fault'] = fault_lbl
 
     flow['expires'] = time.monotonic() + CONV_TTL
@@ -1329,6 +1355,8 @@ def maint_base_description(flow):
 def maint_composed_description(flow, limit=850):
     base = maint_base_description(flow)
     if not base: return ''
+    if not re.search(r'عطل|تسريب|تسرب|خرب|مشكله', norm(base)) and len(base) <= 45:
+        base = 'عطل في ' + base
     parts = [base]
     if flow.get('ongoing') is True: parts.append('الحالة: مستمر حالياً')
     elif flow.get('ongoing') == 'متقطع': parts.append('الحالة: متقطع')
@@ -1422,7 +1450,7 @@ def maint_converse(actor, q, ctx, cat, model, deadline):
         if pm and not maint_is_timing_or_ack_only(pm.group(1)) and not looks_like_fault_text(pm.group(1)):
             prop_ref = pm.group(1).strip()
         if not prop_ref and mflow.get('description') and not maint_is_timing_or_ack_only(q) and not maint_is_skip(q) and not looks_like_fault_text(q):
-            cand = re.sub(r'^(?:العقار|عقار|المبنى|مبنى)\s+', '', ascii_digits(staff_input(q)).strip()).strip(' :：،,')
+            cand = re.sub(r'^(?:في|داخل)\s+', '', ascii_digits(staff_input(q)).strip()).strip(' :：،,')
             if 1 <= len(cand) <= 90: prop_ref = cand
         mflow['property_ref'] = prop_ref
         title = maint_composed_description(mflow, limit=180)
@@ -1541,7 +1569,7 @@ def _persist_conv_snapshot(actor, ctx):
     internal_turn_rpc('conv_save', conv=data)
 
 
-def process(identity, mid, q, model=call_ollama, web_user=None, channel=None):
+def process(identity, mid, q, model=call_ollama, web_user=None, channel=None, reset_context=False):
     t0 = time.monotonic()
     if channel not in ('telegram', 'whatsapp', 'web'):
         channel = 'whatsapp' if str(identity).startswith('demo-test-wa-') else 'telegram'
@@ -1555,8 +1583,17 @@ def process(identity, mid, q, model=call_ollama, web_user=None, channel=None):
         actor = hashlib.sha256(str(identity).encode()).hexdigest()
     _TURN.actor = actor
 
+    if reset_context:
+        with COND:
+            old_ctx = SESSION.get(actor)
+            if old_ctx is not None:
+                for _k in ('staff_flow', 'maint_flow', 'last_maint_summary', 'turns'):
+                    old_ctx.pop(_k, None)
+                old_ctx['last_question'] = ''
+                old_ctx['last_intent'] = ''
+                old_ctx['filters'] = {}
     guarded_turn = protected_request(q)
-    if not guarded_turn:
+    if not guarded_turn and not reset_context:
         # Load server-persisted state into a pending slot; applied inside _process_impl under COND when needed.
         persisted = internal_turn_rpc('conv_load')
         if persisted.get('status') == 'ok' and isinstance(persisted.get('conv'), dict):
@@ -1568,7 +1605,7 @@ def process(identity, mid, q, model=call_ollama, web_user=None, channel=None):
                 ctx_pre = {'at': time.monotonic(), 'busy': False, 'filters': {}, 'last_question': '', 'last_intent': '', 'seen': {}, 'pending': {}}
                 SESSION[actor] = ctx_pre
 
-    r = _process_impl(identity, mid, q, model, web_user=web_user, channel=channel)
+    r = _process_impl(identity, mid, q, model, web_user=web_user, channel=channel, reset_context=reset_context)
     if not isinstance(r, dict): r = {'reply': str(r), 'kind': 'unknown'}
     r.setdefault('intent', r.get('kind', 'general'))
     r.setdefault('action_state', _TURN.meta.get('action_state') if isinstance(_TURN.meta, dict) else 'read_only')
@@ -1598,7 +1635,9 @@ def process(identity, mid, q, model=call_ollama, web_user=None, channel=None):
         if channel == 'web':
             # Web caller trace id passed through _TURN below; keep safe hex/alpha token only.
             pass
+        log_extra = {'web_user': _TURN.web_user} if (channel == 'web' and _TURN.web_user is not None) else {}
         lr = internal_turn_rpc('interaction_log', channel=channel if channel in ('telegram', 'whatsapp', 'web') else 'telegram',
+            **log_extra,
             intent=str(r.get('intent', 'general'))[:60], message=str(q)[:1200], response=str(r.get('reply', ''))[:2500],
             action_state=st_code, action_status=a_status[:60] if a_status else None, record_ref=str(ref)[:120] if ref else None,
             db_verified=db_ok, duration_ms=max(0, min(600000, dur_ms)), trace_id=re.sub(r'[^A-Za-z0-9_-]', '', trace)[:40])
@@ -1606,10 +1645,11 @@ def process(identity, mid, q, model=call_ollama, web_user=None, channel=None):
     r['logged_monitor'] = logged
     return r
 
-def _process_impl(identity,mid,q,model=call_ollama,web_user=None,channel=None):
+def _process_impl(identity,mid,q,model=call_ollama,web_user=None,channel=None,reset_context=False):
     started=time.monotonic()
     deadline=started+REPLY_BUDGET
-    actor=hashlib.sha256(identity.encode()).hexdigest()
+    actor=(hashlib.sha256(f'asab-web-v23|company:{COMPANY_ID}|user:{int(web_user)}'.encode()).hexdigest()
+           if (channel=='web' and type(web_user) is int) else hashlib.sha256(identity.encode()).hexdigest())
     fingerprint=hashlib.sha256(q.encode()).hexdigest()
     command_q=staff_input(q)
     operation=explicit_operation(command_q)
@@ -1651,7 +1691,10 @@ def _process_impl(identity,mid,q,model=call_ollama,web_user=None,channel=None):
                 break
             COND.wait(timeout=min(0.25,max(0.0,wait_until-time.monotonic())))
         # Read context only when our FIFO turn starts, after earlier questions finish.
-        if not ctx.get('_persisted_loaded'):
+        if reset_context:
+            ctx['_persisted_loaded']=True
+            for _k in ('staff_flow','maint_flow','last_maint_summary'):ctx.pop(_k,None)
+        elif not ctx.get('_persisted_loaded'):
             ctx['_persisted_loaded']=True
             pdata=getattr(_TURN,'persisted',{}) or {}
             if isinstance(pdata.get('turns'),list) and not ctx.get('turns'):ctx['turns']=pdata['turns'][-6:]
@@ -1683,11 +1726,33 @@ def _process_impl(identity,mid,q,model=call_ollama,web_user=None,channel=None):
                     return {'reply':'تعذر إلغاء المسودة السابقة. حاول إلغاء الإجراء قبل بدء البحث الجديد.','kind':'operations','provider':'operations'}
             ctx.pop('staff_flow',None);flow=None
         maint_delegated=bool(mflow and mflow.get('delegated'))
+        if maint_delegated and operation is None and is_fault_correction(command_q) and flow:
+            new_t = extract_corrected_fault(command_q)
+            if new_t:
+                flow['title'] = new_t[:190]
+                mflow['description'] = new_t[:300]
+                if flow.get('stage') == 'draft':
+                    try: ops_rpc(actor, 'staff_cancel')
+                    except Exception: pass
+                    flow.pop('candidates', None)
+                    flow['stage'] = 'collect'
+                    ctx['staff_flow'] = flow
+                    reply = dialog_advance(actor, flow)
+                else:
+                    ctx['staff_flow'] = flow
+                    reply = f'حدّثت وصف العطل إلى «{new_t[:190]}» — لم يُسجّل أي بلاغ في قاعدة البيانات بعد.\n' + str(flow.get('last_prompt') or 'أكمل اسم العقار لإعداد المسودة.')
+                with COND:
+                    remember_seen(ctx, mid, fingerprint); ctx['last_intent'] = 'operations'; ctx['last_question'] = command_q[:300]
+                r = {'reply': reply[:3200], 'kind': 'operations', 'provider': 'operations', 'intent': 'maintenance_correction'}
+                if getattr(_TURN, 'meta', None): r.update(_TURN.meta)
+                return r
         conversational=maint_delegated or bool(ticket_dialog_extract(command_q)) or (operation is None and (flow or natural_staff_route(command_q))) or (operation in ('staff_help','tasks','maintenance') and natural_staff_route(command_q)) or (operation=='staff_confirm' and flow)
         if conversational:
             try:reply=staff_dialog(actor,command_q,ctx,deadline)
             except Exception:
                 reply='تعذر متابعة الإجراء الآن. لم أؤكد حفظ أي تغيير. يمكنك كتابة «إلغاء الإجراء» والبدء من جديد.'
+            if ctx.get('staff_flow') and isinstance(ctx['staff_flow'], dict):
+                ctx['staff_flow']['last_prompt'] = reply[:400]
             with COND:
                 remember_seen(ctx,mid,fingerprint);ctx['last_intent']='operations';ctx['filters']={};ctx['last_question']=''
                 if not ctx.get('staff_flow'):
@@ -1828,14 +1893,15 @@ class Handler(BaseHTTPRequestHandler):
             n=int(self.headers.get('Content-Length','0'))
             if not 0<n<=8192:raise ValueError()
             d=json.loads(self.rfile.read(n));cid=d['customer_id'];mid=d['message_id'];q=d['text']
-            ch=d.get('channel','telegram');wu=d.get('web_user')
+            ch=d.get('channel','telegram');wu=d.get('web_user');rc=d.get('reset_context',False)
+            if type(rc) is not bool:raise ValueError()
             if ch=='web':
-                if type(wu) is not int or not 1<=wu<=2147483647 or not re.fullmatch(r'web-c[0-9]+-u'+str(wu),cid) or not re.fullmatch(r'web-[0-9]+-[a-f0-9]{8,32}',mid) or not isinstance(q,str) or not 0<len(q.strip())<=1000:raise ValueError()
+                if type(wu) is not int or not 1<=wu<=2147483647 or cid!=f'web-c{COMPANY_ID}-u'+str(wu) or not re.fullmatch(r'web-[0-9]+-[a-f0-9]{8,32}',mid) or not isinstance(q,str) or not 0<len(q.strip())<=1000:raise ValueError()
                 _TURN.trace_id=str(d.get('trace_id',''))[:40] if isinstance(d.get('trace_id',''),str) else ''
             elif not re.fullmatch(r'demo-test-tg-[0-9]{1,15}',cid) or not re.fullmatch(r'tg-[0-9]{1,15}-[0-9]+',mid) or not mid.startswith('tg-'+cid.removeprefix('demo-test-tg-')+'-') or not isinstance(q,str) or not 0<len(q.strip())<=1000:raise ValueError()
         except Exception:return self.respond({'error':'invalid_input'},400)
         try:
-            out=process(cid,mid,q.strip(),web_user=wu if ch=='web' else None,channel=ch)
+            out=process(cid,mid,q.strip(),web_user=wu if ch=='web' else None,channel=ch,reset_context=rc)
         finally:
             _TURN.trace_id=None
         return self.respond(out)

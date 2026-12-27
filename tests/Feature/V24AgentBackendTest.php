@@ -158,4 +158,50 @@ final class V24AgentBackendTest extends TestCase
             $this->actingAs($u)->get('/assistant')->assertOk()->assertSee('سؤال تاريخي '.$role);
         }
     }
+
+    public function test_real_db_tenant_and_staff_maintenance_ticket_confirm_and_idempotency(): void
+    {
+        $c = $this->company(2, 'omar-realestate');
+        $c->putSettings(['maintenance_portal' => true]);
+        $u = $this->user(2, 'company_admin');
+        $prop = Property::create(['company_id' => 2, 'name' => 'مبنى اختبار كتابة', 'city' => 'الرياض', 'country_code' => 'SA', 'category' => 'residential', 'status' => 'active']);
+        $unit = \App\Models\Unit::create(['company_id' => 2, 'property_id' => $prop->id, 'code' => 'T1', 'type' => 'apartment', 'status' => 'occupied', 'monthly_rent' => 1000]);
+        $contact = \App\Models\Contact::create(['company_id' => 2, 'name' => 'مستأجر بلاغ', 'type' => 'tenant']);
+        \App\Models\Lease::create(['company_id' => 2, 'unit_id' => $unit->id, 'contact_id' => $contact->id, 'contract_number' => 'L-W1', 'starts_on' => today()->subMonth()->toDateString(), 'ends_on' => today()->addMonths(6)->toDateString(), 'rent_amount' => 1000, 'billing_cycle' => 'monthly', 'status' => 'active']);
+
+        // Tenant draft -> confirm -> DB row verified; replay does not duplicate.
+        $tActor = hash('sha256', 'tenant-write-actor');
+        $chT = AgentOperations::challenge($tActor);
+        $this->assertTrue(AgentOperations::bind($chT['code'], 'tenant', $contact->id, $u->id));
+        $d = AgentOperations::execute(['actor' => $tActor, 'op' => 'draft', 'description' => 'عطل في السخان مستمر من اليوم']);
+        $this->assertSame('drafted', $d['status']);
+        $this->assertSame(0, MaintenanceTicket::where('company_id', 2)->count());
+        $done = AgentOperations::execute(['actor' => $tActor, 'op' => 'confirm', 'code' => $d['code']]);
+        $this->assertSame('created', $done['status']);
+        $this->assertNotEmpty($done['ticket_id']);
+        $again = AgentOperations::execute(['actor' => $tActor, 'op' => 'confirm', 'code' => $d['code']]);
+        $this->assertSame('created', $again['status']);
+        $this->assertSame(1, MaintenanceTicket::where('company_id', 2)->where('contact_id', $contact->id)->count());
+
+        // Staff prepare -> confirm -> DB row verified + snapshot/idempotency.
+        $mActor = hash('sha256', 'staff-write-actor');
+        $chM = AgentOperations::challenge($mActor);
+        $this->assertTrue(AgentOperations::bind($chM['code'], 'staff', $u->id, $u->id));
+        $prep = AgentOperations::execute(['actor' => $mActor, 'op' => 'staff_prepare', 'action' => 'ticket_create', 'subject_type' => 'common_area', 'subject' => $prop->id, 'title' => 'عطل إنارة المدخل المشترك', 'due' => '']);
+        $this->assertSame('staff_drafted', $prep['status']);
+        $sDone = AgentOperations::execute(['actor' => $mActor, 'op' => 'staff_confirm', 'code' => $prep['code'], 'channel' => 'whatsapp']);
+        $this->assertSame('staff_saved', $sDone['status']);
+        $this->assertTrue($sDone['db_verified'] ?? false);
+        $this->assertSame(1, MaintenanceTicket::where('company_id', 2)->where('title', 'عطل إنارة المدخل المشترك')->count());
+        AgentOperations::revoke($tActor);
+        AgentOperations::revoke($mActor);
+    }
+
+    public function test_single_digit_disambiguation_choice_passes_assistant_validation(): void
+    {
+        $c = $this->company(2, 'omar-realestate');
+        $u = $this->user(2, 'company_admin');
+        $this->actingAs($u)->postJson('/assistant/ask', ['question' => '2'])
+            ->assertOk()->assertJsonStructure(['answer', 'intent']);
+    }
 }

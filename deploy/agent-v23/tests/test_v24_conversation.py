@@ -278,5 +278,50 @@ class V24ConversationTests(unittest.TestCase):
         self.assertNotIn('token', ok_log)
 
 
+class V24WebActorHashTest(unittest.TestCase):
+    def test_web_actor_hash_consistency_for_business_ops(self):
+        agent.SESSION.clear()
+        expected = agent.hashlib.sha256(b'asab-web-v23|company:2|user:50').hexdigest()
+        seen = []
+        def fake_ops(actor, op, **kw):
+            seen.append(actor)
+            if op == 'status': return {'status': 'ok', 'role': 'staff', 'web': True, 'user_role': 'manager'}
+            if op == 'staff_context': return {'status': 'staff_context', 'today': '2026-12-27'}
+            return {'status': 'staff_cancelled'}
+        with patch.object(agent, 'ops_rpc', side_effect=fake_ops), patch.object(agent, '_internal_rpc', return_value={'status': 'ok'}), patch.object(agent, 'read_sources', return_value=([], {'version': 1, 'units': []})):
+            agent.process('web-c2-u50', 'web-50-abcdef123456', 'أريد تقديم بلاغ صيانة', lambda *a: None, web_user=50, channel='web')
+        self.assertTrue(seen and all(a == expected for a in seen))
+        agent.SESSION.clear()
+
+
+class V24StaffMaintenanceDialogueTest(unittest.TestCase):
+    def test_staff_three_turn_and_correction_keeps_timing_and_property(self):
+        agent.SESSION.clear()
+        srv = FakeV23Server(role='staff', staff_permitted=True)
+        srv.properties = [{'id': 14, 'label': 'مبنى تجريبي V24', 'detail': 'الرياض'}]
+        cid = 'web-c2-u55'
+        orig = agent.process('dummy-init', 'dummy-init-1', 'x') if False else None
+        with patch.object(agent, 'ops_rpc', side_effect=srv.rpc), patch.object(agent, '_internal_rpc', return_value={'status': 'ok'}), patch.object(agent, 'read_sources', return_value=([], {'version': 1, 'units': []})):
+            r1 = agent.process(cid, 'web-55-a1b2c3d4', 'أريد تقديم بلاغ صيانة', lambda *a: None, web_user=55, channel='web')
+            r2 = agent.process(cid, 'web-55-e5f6a7b8', 'عطل في السخان', lambda *a: None, web_user=55, channel='web')
+            r3 = agent.process(cid, 'web-55-c9d0e1f2', 'نعم مستمر بدأ اليوم', lambda *a: None, web_user=55, channel='web')
+            self.assertIn('السخان', r3['reply'])
+            self.assertIn('العقار', r3['reply'])
+            self.assertNotIn('لم أجد', r3['reply'])
+            rp = agent.process(cid, 'web-55-a1b2c3d5', 'مبنى تجريبي V24', lambda *a: None, web_user=55, channel='web')
+            ry = rp
+            for i in range(3):
+                if 'هل تقصد' in ry['reply']:
+                    ry = agent.process(cid, f'web-55-z{i}x9y8z7', 'نعم', lambda *a: None, web_user=55, channel='web')
+                else:
+                    break
+            self.assertIn('مسودة', ry['reply'] if 'reply' in ry else '')
+            # Draft-stage fault correction: must invalidate and re-prepare without asking property again
+            rc = agent.process(cid, 'web-55-q1w2e3r4', 'لا قصدي المكيف وليس السخان', lambda *a: None, web_user=55, channel='web')
+            self.assertNotIn('ما اسم العقار كما يظهر', rc['reply'])
+            self.assertIn('المكيف', rc['reply'])
+        agent.SESSION.clear()
+
+
 if __name__ == '__main__':
     unittest.main()

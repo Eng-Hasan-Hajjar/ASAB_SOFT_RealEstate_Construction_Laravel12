@@ -282,7 +282,7 @@ final class AgentStaffActions
         if (!hash_equals($draft['code'],$code)) return ['status'=>'wrong_code'];
         $a=$draft['payload'];$marker='[ASAB-TG:'.$draft['token'].']';
         $channel=in_array($r['channel']??'',['web','whatsapp','telegram'],true)?$r['channel']:'telegram';
-        $result=DB::transaction(function () use($p,$a,$marker,$channel) {
+        $result=DB::transaction(function () use($p,$a,$marker,$draft,$channel) {
             // Revalidate the actual active principal inside the write transaction.
             $current=User::where('company_id',self::C)->where('is_active',true)->whereKey($p->id)->lockForUpdate()->first();
             if (!$current||!self::permitted($current,'staff')||PropertyAccess::restricted($current)||Subscriptions::readOnly(AgentOperations::company())||License::restrictsWrites()) return ['status'=>'forbidden'];

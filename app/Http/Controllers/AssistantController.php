@@ -54,8 +54,9 @@ class AssistantController extends CompanyBaseController
 
     public function ask(Request $request, WebAssistantService $assistant)
     {
+        $t0 = microtime(true);
         $data = $request->validate([
-            'question' => ['required', 'string', 'min:2', 'max:500'],
+            'question' => ['required', 'string', 'min:1', 'max:500'],
             'reset_context' => ['nullable', 'boolean'],
         ]);
         $c = $this->companyId();
@@ -71,6 +72,7 @@ class AssistantController extends CompanyBaseController
                 'intent' => 'error', 'confidence' => 0, 'action_state' => 'read_only', 'sources' => [],
             ];
         }
+        $response['duration_ms'] = max(1, (int) round((microtime(true) - $t0) * 1000));
         $this->recordAudit($c, (int) $user->id, $data['question'], $response);
         if (empty($response['monitor_logged'])) $this->recordInteractionMonitor($c, $user, $data['question'], $response);
         unset($response['monitor_logged']);
@@ -79,6 +81,7 @@ class AssistantController extends CompanyBaseController
 
     public function confirmAction(Request $request, WebAssistantService $assistant)
     {
+        $t0 = microtime(true);
         $data = $request->validate(['code' => ['required', 'string', 'regex:/^[0-9]{6}$/D']]);
         $c = $this->companyId();
         $user = $request->user();
@@ -93,6 +96,7 @@ class AssistantController extends CompanyBaseController
                 'answer' => 'تعذّر إتمام التأكيد بسبب خطأ تقني. أعد المحاولة بنفس رمز التأكيد فلن يتكرر التسجيل.',
             ], 500);
         }
+        $response['duration_ms'] = max(1, (int) round((microtime(true) - $t0) * 1000));
         $this->recordAudit($c, (int) $user->id, '[تأكيد إجراء] '.$data['code'], $response);
         $this->recordInteractionMonitor($c, $user, '[تأكيد إجراء]', $response);
         return response()->json($response);
@@ -100,6 +104,7 @@ class AssistantController extends CompanyBaseController
 
     public function cancelAction(Request $request, WebAssistantService $assistant)
     {
+        $t0 = microtime(true);
         $c = $this->companyId();
         $user = $request->user();
         try {
@@ -108,6 +113,7 @@ class AssistantController extends CompanyBaseController
             Log::warning('assistant.cancel_failed', ['company_id' => $c, 'user_id' => $user->id, 'exception' => get_class($e)]);
             return response()->json(['intent' => 'cancel_error', 'action_state' => 'read_only', 'answer' => 'تعذّر إلغاء المسودة الآن. حاول مجدداً.'], 500);
         }
+        $response['duration_ms'] = max(1, (int) round((microtime(true) - $t0) * 1000));
         $this->recordAudit($c, (int) $user->id, 'إلغاء المسودة', $response);
         $this->recordInteractionMonitor($c, $user, 'إلغاء المسودة', $response);
         return response()->json($response);
