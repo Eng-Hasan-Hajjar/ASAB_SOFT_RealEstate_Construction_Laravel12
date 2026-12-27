@@ -9,7 +9,7 @@
  <td style="border:none"><h2>كشف التحصيل الإيجاري للوحدة {{ $unit->code }}</h2><div>{{ $company->name }} — المبنى: {{ $unit->property?->name }} — العملة: {{ $company->currency }}</div></td>
  <td style="border:none">التاريخ: {{ $st['today'] }}<br><span class="muted">المنطقة الزمنية: {{ $st['timezone'] }}</span></td>
 </tr></table>
-<p class="muted">فترة التغطية وتاريخ الاستحقاق من جدول العقد ولا يُشتقان من تاريخ الدفع. المسدد هو المبلغ المخصص على فاتورة القسط صافي قيود العكس.</p>
+<p class="muted">فترة التغطية وتاريخ الاستحقاق من جدول العقد ولا يُشتقان من تاريخ الدفع. المسدد هو المبلغ المخصص على استحقاق القسط صافي قيود العكس.</p>
 <table><tr><th>إجمالي المستحق</th><th>إجمالي المسدد المخصص</th><th>إجمالي المتبقي</th><th>عدد الأقساط المعروضة</th></tr>
 <tr><td>{{ number_format($st['totals']['due'],2) }}</td><td>{{ number_format($st['totals']['paid'],2) }}</td><td>{{ number_format($st['totals']['remaining'],2) }}</td><td>{{ $st['totals']['count'] }}</td></tr></table>
 <table>

@@ -61,7 +61,7 @@ final class AssistantReceivables
             }
             $count=(clone $payments)->count();$total=(clone $payments)->sum('amount');
             $list=$payments->with('invoice:id,number')->latest('paid_on')->latest('id')->limit(5)->get()
-                ->map(fn($p)=>'• '.$p->paid_on.' · '.$money($p->amount).' · فاتورة '.$p->invoice?->number)->implode("\n");
+                ->map(fn($p)=>'• '.$p->paid_on.' · '.$money($p->amount).' · استحقاق '.$p->invoice?->number)->implode("\n");
             return ['posted_payments',"الدفعات المعتمدة — {$scope}، $period: $count دفعة بإجمالي ".$money($total).".\n".($list?:'لا توجد دفعات معتمدة في النطاق المحدد.')."\nالسجلات التاريخية قيد المراجعة لا تدخل في الإجمالي."];
         }
         $invoices=(clone $base)->whereIn('status',['unpaid','partially_paid']);
@@ -81,7 +81,7 @@ final class AssistantReceivables
             $total+=$balance;$count++;
             if(count($sample)<5)$sample[]='• '.$invoice->number.' · الباقي '.$money($balance).' · الاستحقاق '.$invoice->due_on;
         }
-        return ['unpaid_invoices',"الفواتير ذات الرصيد المتبقي — $scope$period: {$count}، والإجمالي ".$money($total).".\n".
-            ($sample?implode("\n",$sample):'لا يظهر رصيد متبقٍ في الفواتير المسجلة ضمن هذا النطاق.')."\nالمصدر هو الفواتير المعتمدة في المنصة. السجل التاريخي غير المعتمد ليس إبراء ذمة."];
+        return ['unpaid_invoices',"الاستحقاقات الإيجارية ذات الرصيد المتبقي — $scope$period: {$count}، والإجمالي ".$money($total).".\n".
+            ($sample?implode("\n",$sample):'لا يظهر رصيد متبقٍ في الاستحقاقات المسجلة ضمن هذا النطاق.')."\nالمصدر هو الاستحقاقات الإيجارية المعتمدة في المنصة. السجل التاريخي غير المعتمد ليس إبراء ذمة."];
     }
 }

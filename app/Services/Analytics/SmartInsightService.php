@@ -60,10 +60,10 @@ final class SmartInsightService
         if (!$count) return;
         $amount = (new SmartAnalyticsService($this->scope))->invoiceBalance($query);
         $this->add($insights, 'overdue', 'متأخرات تحتاج متابعة',
-            number_format($count).' فاتورة مفتوحة متأخرة برصيد '.$this->money($amount).'.',
-            'تاريخ اليوم '.today()->toDateString().' مقارنة بتاريخ استحقاق كل فاتورة مفتوحة.',
-            'مرتفعة — مبني على '.$count.' سجل فاتورة ودفعاتها.',
-            'راجع الفواتير والدفعات وتواصل مع مسؤول التحصيل؛ لا يُتخذ إجراء مالي آلي.',
+            number_format($count).' استحقاق إيجار مفتوح متأخر برصيد '.$this->money($amount).'.',
+            'تاريخ اليوم '.today()->toDateString().' مقارنة بتاريخ استحقاق كل مطالبة إيجارية مفتوحة.',
+            'مرتفعة — مبني على '.$count.' استحقاق إيجار ودفعاته.',
+            'راجع المستحقات الإيجارية والدفعات وتواصل مع مسؤول التحصيل؛ لا يُتخذ إجراء مالي آلي.',
             route('invoices.index', ['status' => 'overdue'] + array_filter(['property_id' => $this->scope->propertyId, 'unit_id' => $this->scope->unitId])), 'critical');
     }
 
@@ -87,7 +87,7 @@ final class SmartInsightService
             'المقبوضات التشغيلية '.$this->money($current).' مقابل '.$this->money($previous).' سابقاً ('.number_format($change, 1).'%).',
             $this->scope->label().' مقارنة بـ '.$previousFrom->toDateString().' — '.$previousTo->toDateString().'، مع استبعاد التحويلات.',
             'متوسطة — فترتان متساويتان؛ راجع موسمية النشاط واكتمال الترحيل.',
-            'راجع الفواتير المستحقة والحركات غير المرحلة قبل تفسير الانخفاض.',
+            'راجع الاستحقاقات المستحقة والحركات غير المرحلة قبل تفسير الانخفاض.',
             route('finance.index', ['from' => $this->scope->fromDate(), 'to' => $this->scope->toDate(), 'direction' => 'in'] + array_filter(['property_id' => $this->scope->propertyId, 'unit_id' => $this->scope->unitId])), 'warning');
     }
 

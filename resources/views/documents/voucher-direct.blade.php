@@ -21,6 +21,9 @@
  @if($voucher->ticket)<tr><td class="k">طلب الصيانة</td><td colspan="3">{{ $voucher->ticket->reference ?: '#'.$voucher->ticket->id }} — {{ $voucher->ticket->title }}</td></tr>@endif
  @if($voucher->worker)<tr><td class="k">العامل</td><td colspan="3">{{ $voucher->worker->name }} — {{ $voucher->worker->roleLabel() }}</td></tr>@endif
  @if($voucher->kind==='owner_collection' || $voucher->kind==='owner_payout')<tr><td class="k">طبيعة المبلغ</td><td colspan="3">أمانة لحساب المالك {{ $voucher->contact?->name }} — ليست إيراداً للشركة</td></tr>@endif
+@if($voucher->coverage_from || $voucher->coverage_to)
+ <tr><td class="k">فترة تغطية الإيجار (اختياري)</td><td colspan="3"><span dir="ltr">{{ $voucher->coverage_from?->format('Y-m-d') ?? '—' }} → {{ $voucher->coverage_to?->format('Y-m-d') ?? '—' }}</span></td></tr>
+@endif
 </table>
 <div class="amount-box">
  <div>{{ $isReceipt ? 'المبلغ المستلم' : 'المبلغ المصروف' }}</div>

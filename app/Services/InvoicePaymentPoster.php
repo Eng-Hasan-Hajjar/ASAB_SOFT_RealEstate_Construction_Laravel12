@@ -43,7 +43,7 @@ final class InvoicePaymentPoster
     public static function post(int $companyId, int $invoiceId, array $data, ?int $quickReceiptId = null, string $amountField = 'amount'): Payment
     {
         $record = Invoice::where('company_id', $companyId)->lockForUpdate()->findOrFail($invoiceId);
-        abort_if($record->status === 'void', 422, 'لا يمكن الدفع لفاتورة ملغاة.');
+        abort_if($record->status === 'void', 422, 'لا يمكن الدفع على استحقاق ملغى.');
         $remaining = self::remaining($record);
         $amount = round((float) $data['amount'], 3);
         if ($amount <= 0) throw ValidationException::withMessages([$amountField => 'المبلغ يجب أن يكون أكبر من صفر.']);
@@ -64,7 +64,7 @@ final class InvoicePaymentPoster
             'unit_id' => $lease?->unit_id, 'contact_id' => $record->contact_id, 'invoice_id' => $record->id,
             'source_payment_id' => $payment->id, 'created_by' => auth()->id(), 'posted_on' => $data['paid_on'],
             'direction' => 'in', 'category' => $lease ? 'rent' : 'general', 'amount' => $amount,
-            'bank_reference' => $data['reference'] ?? null, 'description' => 'تحصيل فاتورة '.$record->number,
+            'bank_reference' => $data['reference'] ?? null, 'description' => 'تحصيل استحقاق إيجار '.$record->number,
         ]);
         $due = round($remaining - $amount, 3);
         $record->update(['status' => $due <= 0.0001 ? 'paid' : 'partially_paid']);

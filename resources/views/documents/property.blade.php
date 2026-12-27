@@ -15,7 +15,7 @@
  <tr>
   <td class="k">محجوزة</td><td>{{ $counts['reserved'] ?? 0 }}</td>
   <td class="k">صيانة / غير نشطة</td><td>{{ ($counts['maintenance'] ?? 0) + ($counts['inactive'] ?? 0) }}</td>
-  <td class="k">عقود سارية / فواتير مفتوحة</td><td>{{ $activeLeases }} / {{ $openInvoices }}</td>
+  <td class="k">عقود سارية / مستحقات مفتوحة</td><td>{{ $activeLeases }} / {{ $openInvoices }}</td>
  </tr>
 </table>
 <table class="doc-table">

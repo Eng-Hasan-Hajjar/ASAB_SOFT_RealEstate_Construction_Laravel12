@@ -1,0 +1,57 @@
+<?php
+require $argv[1];
+use App\Support\AgentStaffActions as A;
+function check($b){if(!$b)throw new RuntimeException('contract failed');}
+foreach(['company_admin','manager'] as $r)check(A::permitted((object)['role'=>$r],'staff'));
+foreach(['agent','viewer','accountant','owner','tenant'] as $r)check(!A::permitted((object)['role'=>$r],'staff'));
+check(!A::permitted((object)['role'=>'manager'],'tenant'));
+check(A::transition('pending','in_progress'));
+check(A::transition('in_progress','done'));
+check(!A::transition('done','pending'));
+check(!A::transition('cancelled','done'));
+check(!A::transition('in_progress','pending'));
+$d=['action'=>'create','subject_type'=>'property','subject'=>12,'worker'=>4,'due'=>'','title'=>'فحص المكيف'];
+check(A::payload($d)!==null);check(A::payload(array_replace($d,['worker'=>0]))===null);
+check(A::payload(array_replace($d,['subject_type'=>'user']))===null);
+check(A::payload(array_replace($d,['title'=>"a\nb"]))===null);
+check(A::payload(array_replace($d,['due'=>'2026-02-31']))===null);
+check(A::payload(['action'=>'update','task'=>1,'target'=>'done'])!==null);
+check(A::payload(['action'=>'update','task'=>1,'target'=>'pending'])===null);
+echo "V20_PHP_POLICY_TESTS_OK\n";
+check(A::lookupNorm('عِمارة القُرينيّة ١٠١')==='عماره القرينيه 101');
+check(A::matchScore('محمد الحارس','محمد الحارس الأول')>0);
+check(A::matchScore('عمارة النوو','عمارة النور')>0);
+check(A::matchScore('101','عمارة 101')>0);
+check(A::matchScore('101','عمارة 1010')===0);
+check(A::matchScore('عمارة 101','عمارة 102')===0);
+check(A::matchScore('101','عمارة النور')===0);
+echo "V21_PHP_LOOKUP_POLICY_OK\n";
+check(A::ticketTransition('open','under_review'));
+check(A::ticketTransition('assigned','in_progress'));
+check(A::ticketTransition('in_progress','resolved'));
+check(A::ticketTransition('resolved','closed'));
+check(!A::ticketTransition('open','closed'));
+check(!A::ticketTransition('closed','open'));
+check(!A::ticketTransition('cancelled','assigned'));
+check(A::payload(['action'=>'ticket_create','subject_type'=>'common_area','subject'=>1,'title'=>'فحص المدخل','due'=>''])!==null);
+check(A::payload(['action'=>'ticket_create','subject_type'=>'unit','subject'=>1,'title'=>'فحص المدخل','due'=>''])===null);
+check(A::payload(['action'=>'ticket_assign','ticket'=>1,'worker'=>2])!==null);
+check(A::payload(['action'=>'ticket_assign','ticket'=>1,'worker'=>false])===null);
+check(A::payload(['action'=>'ticket_update','ticket'=>1,'target'=>'closed'])!==null);
+check(A::payload(['action'=>'ticket_update','ticket'=>1,'target'=>'open'])===null);
+check(A::matchScore('عمارة القرينية','مبنى القرينيه')>0);
+check(A::matchScore('عمارة القرينية 101','مبنى القرينيه 102')===0);
+echo "V22_PHP_TICKET_AND_FUZZY_POLICY_OK\n";
+check(A::ticketMatchScore('MT-261224','تسريب المدخل','MT-261224-A12345')>0);
+check(A::ticketMatchScore('261224-A12345','تسريب المدخل','MT-261224-A12345')>0);
+check(A::ticketMatchScore('MT-261224-A12345','فحص المدخل','MT-261224-A12345')===100);
+check(A::ticketMatchScore('','تسريب المدخل','MT-261224-A12345')===0);
+check(A::ticketMatchScore('غير موجود 999','تسريب المدخل','MT-261224-A12345')===0);
+$tc=['action'=>'ticket_create','subject_type'=>'common_area','subject'=>1,'title'=>'فحص المدخل','due'=>''];
+foreach(["فحص\u{2028}المدخل","فحص\u{2029}المدخل","فحص\u{200B}المدخل","فحص\u{202E}المدخل"] as $badTitle) {
+    check(A::payload(array_replace($tc,['title'=>$badTitle]))===null);
+}
+check(A::payload(array_replace($tc,['title'=>'  '.str_repeat('ا',190).'  ']))!==null);
+check(A::payload(array_replace($tc,['title'=>str_repeat('ا',191)]))===null);
+check(A::payload(['action'=>'ticket_assign','ticket'=>true,'worker'=>2])===null);
+echo "V23_PHP_TICKET_MATCH_AND_TITLE_SANITIZE_OK\n";

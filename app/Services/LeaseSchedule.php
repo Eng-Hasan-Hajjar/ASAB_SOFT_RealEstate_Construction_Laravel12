@@ -42,7 +42,7 @@ final class LeaseSchedule
                 $fullDays = $pStart->diffInDays($fullEnd) + 1;
                 $days = $pStart->diffInDays($pEnd) + 1;
                 $amount = round($rent * $days / $fullDays, 3);
-                $note = 'فترة جزئية ('.$days.' من '.$fullDays.' يوماً) — مبلغ تناسبي، راجعه قبل إصدار الفاتورة.';
+                $note = 'فترة جزئية ('.$days.' من '.$fullDays.' يوماً) — مبلغ تناسبي، راجعه قبل إصدار الاستحقاق.';
             }
             $rows[] = ['sequence' => $k + 1, 'due_on' => $pStart->toDateString(), 'period_start' => $pStart->toDateString(),
                 'period_end' => $pEnd->toDateString(), 'amount' => $amount, 'note' => $note];
@@ -124,7 +124,7 @@ final class LeaseSchedule
             $inst = LeaseInstallment::where('company_id', $lease->company_id)->where('lease_id', $lease->id)->lockForUpdate()->findOrFail($installment->id);
             $l = Lease::where('company_id', $lease->company_id)->findOrFail($lease->id);
             if ($inst->status !== 'scheduled') throw ValidationException::withMessages(['installment' => 'هذا القسط صدرت فاتورته أو أُلغي.']);
-            if (!in_array($l->status, ['active', 'ended'], true)) throw ValidationException::withMessages(['installment' => 'لا تصدر فواتير لمسودة أو عقد ملغى.']);
+            if (!in_array($l->status, ['active', 'ended'], true)) throw ValidationException::withMessages(['installment' => 'لا تُصدر استحقاقات لمسودة عقد أو عقد ملغى.']);
             $existing = $inst->period_start
                 ? Invoice::where('company_id', $l->company_id)->where('lease_id', $l->id)->whereDate('period_start', $inst->period_start->format('Y-m-d'))->first() : null;
             $invoice = $existing ?? Invoice::create([

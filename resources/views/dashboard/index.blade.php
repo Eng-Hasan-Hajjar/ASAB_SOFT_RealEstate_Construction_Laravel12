@@ -11,7 +11,7 @@
   $constructionOn = \App\Support\Workspace::company()->moduleEnabled('construction');
   $canTickets = array_key_exists('tickets', \App\Support\ModuleRegistry::modulesForRole($role));
   $tk = ['url'=>route('maintenance.index'),'icon'=>'tools','title'=>'الصيانة غير المنفذة','text'=>$home['urgent_tickets'] ? $home['urgent_tickets'].' طلب عاجل أو عالي الأولوية' : 'طلبات مفتوحة أو قيد التنفيذ','count'=>$metrics['tickets'] ?? 0,'alert'=>$home['urgent_tickets']>0];
-  $inv = ['url'=>route('invoices.index'),'icon'=>'document','title'=>'الفواتير المستحقة','text'=>$home['overdue_invoices'] ? $home['overdue_invoices'].' فاتورة متأخرة · '.$money($metrics['unpaid'] ?? 0) : 'المتبقي '.$money($metrics['unpaid'] ?? 0),'count'=>$home['open_invoices'],'alert'=>$home['overdue_invoices']>0];
+  $inv = ['url'=>route('invoices.index'),'icon'=>'document','title'=>'المستحقات الإيجارية','text'=>$home['overdue_invoices'] ? $home['overdue_invoices'].' استحقاق متأخر · '.$money($metrics['unpaid'] ?? 0) : 'المتبقي '.$money($metrics['unpaid'] ?? 0),'count'=>$home['open_invoices'],'alert'=>$home['overdue_invoices']>0];
   $todayA = ['url'=>route('quick-receipt.index').'#qrTodayTitle','icon'=>'chart','title'=>'تحصيلات اليوم','text'=>$home['today_count'].' عملية · '.$money($home['today_collections'])];
   $exp = ['url'=>route('leases.index',['alert'=>$home['expired_open'] ? 'expired_open' : 'expiring']),'icon'=>'calendar','title'=>'عقود تنتهي قريباً','text'=>$home['expired_open'] ? $home['expired_open'].' عقد منتهٍ لم يُغلق · خلال '.$home['alert_days'].' يوماً' : 'خلال '.$home['alert_days'].' يوماً','count'=>$home['expiring'],'alert'=>$home['expired_open']>0];
   $explorer = ['url'=>route('explorer.index'),'icon'=>'layers','title'=>'الواجهة التفاعلية','text'=>'العقارات والوحدات وحالة الإشغال'];
@@ -191,7 +191,7 @@
                 <div class="priority-row">
                     <div class="priority-icon red">!</div>
                     <div>
-                        <strong>الرصيد المتبقي بالفواتير</strong>
+                        <strong>الرصيد المتبقي بالمستحقات</strong>
                         <p>{{ \App\Support\Workspace::company()->money(max(0, $metrics['unpaid'] ?? 0)) }}</p>
                     </div>
                     <a href="{{ route('invoices.index') }}">عرض ←</a>

@@ -75,14 +75,16 @@
   <div class="v23w-feed" id="chatMessages" aria-live="polite" aria-busy="false">
    <div class="v23w-b bot"><span class="v23w-badge read_only">قراءة فقط</span><div class="v23w-ans" dir="auto">{{ $role==='field_worker' ? 'أهلاً بك. أستطيع عرض مهامك وبلاغاتك المسندة إليك فقط، وتجهيز مسودة لتحديث حالة مهمتك لا تُحفظ إلا بتأكيدك.' : 'أهلاً بك يا '.auth()->user()->name.'. اسألني عن العقارات والوحدات والتحصيل والسندات والصيانة أو التسليم المالي حسب صلاحيتك. وإذا كنت من المديرين المخولين يمكنك طلب إنشاء مسودة بلاغ أو مهمة أو إسناد ثم تأكيد تنفيذها بزر واضح.' }}</div></div>
    @foreach($messages as $msg)
-    @php($st = in_array($msg->meta['action_state'] ?? 'read_only', ['read_only','proposed','completed','cancelled'], true) ? $msg->meta['action_state'] : 'read_only')
+    @php($meta = is_array($msg->meta) ? $msg->meta : [])
+    @php($stVal = is_string($meta['action_state'] ?? null) ? $meta['action_state'] : 'read_only')
+    @php($st = in_array($stVal, ['read_only','proposed','completed','cancelled'], true) ? $stVal : 'read_only')
     @php($stLabel = ['read_only'=>'قراءة فقط','proposed'=>'مسودة سابقة (غير محفوظة)','completed'=>'إجراء منفّذ سابقاً (مُتحقق منه)','cancelled'=>'ملغى'][$st])
     <div class="v23w-b user"><div class="v23w-ans" dir="auto">{{ $msg->question }}</div></div>
     <div class="v23w-b bot">
      <span class="v23w-badge {{ $st }}">{{ $stLabel }}</span>
      <div class="v23w-ans" dir="auto">{{ $msg->answer }}</div>
-     @if(!empty($msg->meta['sources']))
-      <div class="v23w-links">@foreach($msg->meta['sources'] as $src)@if(!empty($src['url']) && str_starts_with($src['url'],'/') && !str_starts_with($src['url'],'//'))<a href="{{ $src['url'] }}">{{ $src['label'] ?? 'فتح' }}</a>@endif @endforeach</div>
+     @if(!empty($meta['sources']) && is_array($meta['sources']))
+      <div class="v23w-links">@foreach($meta['sources'] as $src)@if(is_array($src) && !empty($src['url']) && is_string($src['url']) && str_starts_with($src['url'],'/') && !str_starts_with($src['url'],'//'))<a href="{{ $src['url'] }}">{{ $src['label'] ?? 'فتح' }}</a>@endif @endforeach</div>
      @endif
      @if($st==='proposed')<div style="font-size:11px;margin-top:6px;opacity:.75">أعد إرسال طلبك لإنشاء مسودة جديدة وتفعيل زر التأكيد.</div>@endif
      <small style="display:block;margin-top:6px;opacity:.65">{{ $msg->created_at?->format('Y-m-d H:i') }}</small>

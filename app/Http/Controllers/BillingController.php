@@ -33,6 +33,6 @@ class BillingController extends CompanyBaseController {
     \App\Models\LeaseInstallment::where('lease_id',$lease->id)->where('status','scheduled')->whereDate('period_start',$from->toDateString())->update(['status'=>'invoiced','invoice_id'=>$model->id]);
    }
   });Audit::record('created','monthly_invoices',null,'توليد '.$generated.' استحقاق إيجار');
-  return redirect()->route('billing.index',['month'=>$data['month']])->with('success','تم إنشاء '.$generated.' استحقاق جديد، مع تجاوز الفواتير الموجودة مسبقاً لهذا الشهر.');
+  return redirect()->route('billing.index',['month'=>$data['month']])->with('success','تم إنشاء '.$generated.' استحقاق إيجار جديد، مع تجاوز المستحقات الموجودة مسبقاً لهذا الشهر.');
  }
 }

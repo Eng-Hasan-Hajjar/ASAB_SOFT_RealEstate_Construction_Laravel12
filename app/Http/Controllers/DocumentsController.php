@@ -224,7 +224,7 @@ class DocumentsController extends CompanyBaseController
             'property' => $record->lease?->unit?->property,
             'number' => $record->number,
         ];
-        return $this->document($request, 'documents.invoice', $data, 'فاتورة '.$record->number, 'invoice-'.$record->id);
+        return $this->document($request, 'documents.invoice', $data, 'مطالبة مالية '.$record->number, 'invoice-'.$record->id);
     }
 
     /** تقرير عداد — Meter consumption report for a period. */

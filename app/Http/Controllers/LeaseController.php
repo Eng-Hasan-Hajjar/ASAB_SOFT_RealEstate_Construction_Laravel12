@@ -87,7 +87,7 @@ class LeaseController extends CompanyBaseController {
   abort_unless(in_array($record->status,['draft','active','ended'],true),422);
   $rows=LeaseSchedule::generate($record);
   Audit::record('created','lease_installments',$record->id,'توليد جدول دفعات العقد '.$record->contract_number.' ('.$rows->count().' قسط)');
-  return back()->with('success','تم توليد جدول الدفعات ('.$rows->count().' قسط). لم تُنشأ أي فواتير أو دفعات.');
+  return back()->with('success','تم توليد جدول الدفعات ('.$rows->count().' قسط). لم تُصدر أي مطالبات مالية أو دفعات.');
  }
  public function updateSchedule(Request $request,int $lease){
   $this->planner();$c=$this->companyId();$record=Lease::where('company_id',$c)->findOrFail($lease);
@@ -102,8 +102,8 @@ class LeaseController extends CompanyBaseController {
   $c=$this->companyId();$record=Lease::where('company_id',$c)->findOrFail($lease);
   $inst=LeaseInstallment::where('company_id',$c)->where('lease_id',$record->id)->findOrFail($installment);
   $invoice=LeaseSchedule::issueInvoice($record,$inst);
-  Audit::record('created','invoices',$invoice->id,'إصدار فاتورة من جدول الدفعات '.$invoice->number);
-  return back()->with('success','تم إصدار الفاتورة '.$invoice->number.'.');
+  Audit::record('created','invoices',$invoice->id,'إصدار استحقاق إيجار من جدول الدفعات '.$invoice->number);
+  return back()->with('success','تم إصدار الاستحقاق الإيجاري '.$invoice->number.'.');
  }
  /** V11-F21/F23: renewal is always an explicit new lease, checked against later leases and confirmed bookings. */
  public function renew(Request $request,int $lease){

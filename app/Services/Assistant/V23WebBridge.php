@@ -57,7 +57,7 @@ class V23WebBridge
         if ((int) $company->id !== (int) $user->company_id) return ['status' => 'forbidden'];
 
         $actor = $this->actorFor($user);
-        $req = array_merge($params, ['op' => $op, 'actor' => $actor]);
+        $req = array_merge($params, ['op' => $op, 'actor' => $actor, 'channel' => 'web']);
         return AgentOperations::state(
             fn (array &$s) => AgentStaffActions::execute($s, $actor, $user, 'staff', $company, $req)
         );

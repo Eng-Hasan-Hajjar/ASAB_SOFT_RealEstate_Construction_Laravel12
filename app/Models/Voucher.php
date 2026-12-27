@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 class Voucher extends Model
 {
     protected $guarded = ['id'];
-    protected $casts = ['voucher_date' => 'date:Y-m-d', 'amount' => 'decimal:3', 'approved_at' => 'datetime', 'voided_at' => 'datetime'];
+    protected $casts = ['voucher_date' => 'date:Y-m-d', 'coverage_from' => 'date:Y-m-d', 'coverage_to' => 'date:Y-m-d', 'amount' => 'decimal:3', 'approved_at' => 'datetime', 'voided_at' => 'datetime'];
 
     public const STATUS_LABELS = ['pending_approval' => 'بانتظار الاعتماد', 'posted' => 'مرحّل', 'voided' => 'ملغى بقيد عكسي', 'rejected' => 'مرفوض'];
     public const TYPE_LABELS = ['receipt' => 'سند قبض', 'disbursement' => 'سند صرف'];

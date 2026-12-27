@@ -170,7 +170,7 @@ final class SmartAnalyticsService
         $invoiceParams = array_filter(['property_id' => $this->scope->propertyId, 'unit_id' => $this->scope->unitId]);
         $financeParams = $this->scope->queryParameters(['direction' => 'in']);
         $metrics = [
-            $this->metric('تحصيلات الفترة', (float) (clone $payments)->sum('amount'), 'مجموع دفعات الفواتير المسجلة بتاريخ الدفع خلال الفترة، بما فيها القيود العكسية.', route('analytics.collections', $this->scope->queryParameters()), 'money', 'عدد السندات: '.(clone $payments)->count()),
+            $this->metric('تحصيلات الفترة', (float) (clone $payments)->sum('amount'), 'مجموع دفعات استحقاقات الإيجار المسجلة بتاريخ الدفع خلال الفترة، بما فيها القيود العكسية.', route('analytics.collections', $this->scope->queryParameters()), 'money', 'عدد السندات: '.(clone $payments)->count()),
             $this->metric('المقبوضات النقدية والبنكية', $income, 'قيود الدفتر الواردة خلال الفترة دون التحويلات الداخلية.', route('finance.index', $financeParams), 'money'),
             $this->metric('مصروفات الفترة', $expense, 'قيود الدفتر الصادرة خلال الفترة دون التحويلات الداخلية؛ لا تشمل تقدير استهلاك العدادات.', route('finance.index', $this->scope->queryParameters(['direction' => 'out'])), 'money'),
             $this->metric('صافي التدفق', $income - $expense, 'المقبوضات ناقص المدفوعات في الدفتر؛ ليس صافي الربح المحاسبي.', route('analytics.finance', $this->scope->queryParameters()), 'money'),
@@ -178,12 +178,12 @@ final class SmartAnalyticsService
             $this->metric('مصروفات تشغيلية (صافي)', $classes['expense'], 'مصروفات مدفوعة صافي الإلغاءات؛ لا تشمل رد التأمين أو تسليم أموال الملاك أو تقدير العدادات.', route('finance.index', $this->scope->queryParameters(['class' => 'expense'])), 'money'),
             $this->metric('تأمينات مقبوضة صافي الفترة', $classes['deposit'], 'قبض التأمين ناقص ردّه خلال الفترة — التزام قابل للاسترداد وليس إيراداً.', route('finance.index', $this->scope->queryParameters(['class' => 'deposit'])), 'money'),
             $this->metric('أموال الملاك (أمانات) صافي الفترة', $classes['owner'], 'المحصّل لحساب ملاك ناقص المسلّم لهم — ليس إيراداً للشركة.', route('finance.index', $this->scope->queryParameters(['class' => 'owner'])), 'money'),
-            $this->metric('الفواتير المفتوحة', (clone $open)->count(), 'فواتير غير مسددة أو مسددة جزئياً حالياً.', route('invoices.index', ['status' => 'open'] + $invoiceParams)),
-            $this->metric('الرصيد المفتوح', $this->invoiceBalance($open), 'قيمة الفواتير المفتوحة ناقص دفعاتها، مع حد أدنى صفر.', route('invoices.index', ['status' => 'open'] + $invoiceParams), 'money'),
-            $this->metric('الفواتير المتأخرة', (clone $overdue)->count(), 'فاتورة مفتوحة تجاوز تاريخ استحقاقها اليوم.', route('invoices.index', ['status' => 'overdue'] + $invoiceParams)),
-            $this->metric('مبلغ المتأخر', $this->invoiceBalance($overdue), 'رصيد الفواتير المفتوحة المتأخرة.', route('invoices.index', ['status' => 'overdue'] + $invoiceParams), 'money'),
-            $this->metric('مستحق خلال 7 أيام', (clone $dueSoon)->count(), 'فواتير مفتوحة يحل استحقاقها خلال الأيام السبعة القادمة.', route('invoices.index', ['status' => 'due_soon'] + $invoiceParams)),
-            $this->metric('متوسط تأخر الفواتير المفتوحة', $this->averageOverdueDays($overdue), 'متوسط (اليوم − تاريخ الاستحقاق) للفواتير المفتوحة المتأخرة.', route('invoices.index', ['status' => 'overdue'] + $invoiceParams), 'text'),
+            $this->metric('المستحقات المفتوحة', (clone $open)->count(), 'استحقاقات إيجار غير مسددة أو مسددة جزئياً حالياً.', route('invoices.index', ['status' => 'open'] + $invoiceParams)),
+            $this->metric('الرصيد المفتوح', $this->invoiceBalance($open), 'قيمة الاستحقاقات المفتوحة ناقص دفعاتها، مع حد أدنى صفر.', route('invoices.index', ['status' => 'open'] + $invoiceParams), 'money'),
+            $this->metric('المستحقات المتأخرة', (clone $overdue)->count(), 'استحقاق إيجار مفتوح تجاوز تاريخ استحقاقه اليوم.', route('invoices.index', ['status' => 'overdue'] + $invoiceParams)),
+            $this->metric('مبلغ المتأخر', $this->invoiceBalance($overdue), 'رصيد الاستحقاقات المفتوحة المتأخرة.', route('invoices.index', ['status' => 'overdue'] + $invoiceParams), 'money'),
+            $this->metric('مستحق خلال 7 أيام', (clone $dueSoon)->count(), 'استحقاقات مفتوحة يحل موعد استحقاقها خلال الأيام السبعة القادمة.', route('invoices.index', ['status' => 'due_soon'] + $invoiceParams)),
+            $this->metric('متوسط تأخر الاستحقاقات المفتوحة', $this->averageOverdueDays($overdue), 'متوسط (اليوم − تاريخ الاستحقاق) للاستحقاقات المفتوحة المتأخرة.', route('invoices.index', ['status' => 'overdue'] + $invoiceParams), 'text'),
         ];
         $metrics[] = $this->collectionRateMetric();
         return ['key' => 'finance', 'title' => 'المستحقات والتحصيل والتدفق', 'note' => 'التحصيل والمصروف حسب الفترة؛ الأرصدة المفتوحة والمتأخرة حالة حالية. لا تُجمع المستوردات غير المرحلة تلقائياً.', 'metrics' => $metrics];
@@ -203,7 +203,7 @@ final class SmartAnalyticsService
         $due = (float) (clone $invoices)->sum('amount');
         $paid = (float) Payment::where('company_id', $this->scope->companyId)->whereIn('invoice_id', (clone $invoices)->select('invoices.id'))->whereDate('paid_on', '<=', $this->scope->toDate())->sum('amount');
         $rate = $due > 0 ? max(0, min(100, round($paid * 100 / $due, 1))) : null;
-        return $this->metric('نسبة تحصيل المستحق', $rate, 'دفعات الفواتير المستحقة خلال الفترة حتى نهايتها ÷ قيمة تلك الفواتير؛ المقام لا يشمل الملغاة.', route('invoices.index', ['due_from' => $this->scope->fromDate(), 'due_to' => $this->scope->toDate(), 'status' => 'collectable'] + array_filter(['property_id' => $this->scope->propertyId, 'unit_id' => $this->scope->unitId])), 'percent');
+        return $this->metric('نسبة تحصيل المستحق', $rate, 'دفعات الاستحقاقات الإيجارية المستحقة خلال الفترة ÷ قيمة تلك الاستحقاقات؛ المقام لا يشمل الملغاة.', route('invoices.index', ['due_from' => $this->scope->fromDate(), 'due_to' => $this->scope->toDate(), 'status' => 'collectable'] + array_filter(['property_id' => $this->scope->propertyId, 'unit_id' => $this->scope->unitId])), 'percent');
     }
 
     private function maintenanceGroup(): array

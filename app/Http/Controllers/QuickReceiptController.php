@@ -1,9 +1,9 @@
 <?php
 namespace App\Http\Controllers;
 
-use App\Models\{Contact, FinancialAccount, Invoice, LedgerEntry, Lease, Payment, QuickReceipt};
-use App\Services\{Audit, InvoicePaymentPoster, LocalAssistant};
-use App\Support\{PropertyAccess, Workspace};
+use App\Models\{Contact, FinancialAccount, Invoice, LedgerEntry, Lease, Payment, PropertyScope, QuickReceipt, Voucher};
+use App\Services\{Audit, InvoicePaymentPoster, LocalAssistant, VoucherPoster};
+use App\Support\{PropertyAccess, VoucherKinds, Workspace};
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -140,6 +140,10 @@ class QuickReceiptController extends CompanyBaseController
         $contact = null; $leases = collect(); $invoices = collect(); $results = collect(); $issuable = collect();
         $term = trim((string) $request->query('q', ''));
         $selectedLeaseId = null;
+        if (!$request->filled('contact') && $request->filled('lease_id')) {
+            $preLease = $this->leaseScope($c)->whereIn('status', ['active', 'ended'])->findOrFail((int) $request->query('lease_id'));
+            $request->query->set('contact', (string) $preLease->contact_id);
+        }
         if ($request->filled('contact')) {
             $contact = Contact::where('company_id', $c)->findOrFail((int) $request->query('contact'));
             abort_unless($this->contactVisible($c, $contact), 404);
@@ -162,7 +166,47 @@ class QuickReceiptController extends CompanyBaseController
         $today = $this->todayLog($c);
         $idempotencyKey = (string) Str::uuid();
         $horizon = self::issueHorizon($c);
-        return view('quick-receipt.index', compact('contact', 'leases', 'invoices', 'results', 'term', 'accounts', 'today', 'idempotencyKey', 'issuable', 'horizon', 'selectedLeaseId'));
+        $properties = \App\Support\PropertyScope::properties($c);
+        $units = \App\Support\PropertyScope::units($c);
+        $receiptKinds = VoucherKinds::all('receipt', $c);
+        $receiptMode = in_array(old('receipt_mode', $request->query('mode')), ['rent', 'independent'], true)
+            ? old('receipt_mode', $request->query('mode')) : 'rent';
+        return view('quick-receipt.index', compact('contact', 'leases', 'invoices', 'results', 'term', 'accounts', 'today', 'idempotencyKey', 'issuable', 'horizon', 'selectedLeaseId', 'properties', 'units', 'receiptKinds', 'receiptMode'));
+    }
+
+    /** JSON open rent dues for the unified form: selecting a payer loads dues inline without a redirect page. */
+    public function openDues(Request $request)
+    {
+        $this->guard();
+        $c = $this->companyId();
+        $data = $request->validate([
+            'contact_id' => ['required', 'integer', Rule::exists('contacts', 'id')->where('company_id', $c)->whereNull('deleted_at')],
+            'lease_id' => ['nullable', 'integer', Rule::exists('leases', 'id')->where('company_id', $c)],
+        ]);
+        $contact = Contact::where('company_id', $c)->findOrFail((int) $data['contact_id']);
+        abort_unless($this->contactVisible($c, $contact), 404);
+        $leases = $this->leaseScope($c)->where('contact_id', $contact->id)->whereIn('status', ['active', 'ended'])->with('unit.property')->orderByDesc('starts_on')->get();
+        if (!empty($data['lease_id'])) {
+            abort_unless($leases->contains('id', (int) $data['lease_id']), 404);
+        }
+        $leaseId = !empty($data['lease_id']) ? (int) $data['lease_id'] : null;
+        $invoices = $this->openInvoices($c, $contact->id, $leaseId);
+        $issuable = $this->issuableInstallments($c, $leases)->when($leaseId, fn ($rows) => $rows->where('lease_id', $leaseId)->values());
+        return response()->json([
+            'contact' => ['id' => (int) $contact->id, 'name' => $contact->name, 'phone' => (string) ($contact->phone ?? '')],
+            'leases' => $leases->map(fn ($l) => ['id' => (int) $l->id, 'label' => $l->contract_number.' — '.($l->unit?->property?->name ?? '').' / '.($l->unit?->code ?? ''), 'property_id' => (int) ($l->unit?->property_id ?? 0), 'unit_id' => (int) ($l->unit_id ?? 0)])->values(),
+            'invoices' => $invoices->map(fn ($i) => [
+                'id' => (int) $i->id, 'number' => (string) $i->number, 'lease_id' => (int) $i->lease_id,
+                'label' => (string) ($i->lease?->contract_number ?? '—').($i->lease?->unit ? ' / '.$i->lease->unit->code : ''),
+                'due_on' => \Illuminate\Support\Carbon::parse($i->due_on)->toDateString(),
+                'amount' => (float) $i->amount, 'open_balance' => (float) $i->open_balance,
+                'overdue' => (string) $i->due_on < today()->toDateString(),
+            ])->values(),
+            'outstanding' => round($invoices->sum('open_balance'), 3),
+            'issuable' => $issuable->map(fn ($x) => ['id' => (int) $x->id, 'lease_id' => (int) $x->lease_id, 'sequence' => (int) $x->sequence, 'due_on' => $x->due_on->format('Y-m-d'), 'amount' => (float) $x->amount])->values(),
+            'issuable_total' => round($issuable->sum('amount'), 3),
+            'horizon' => self::issueHorizon($c),
+        ]);
     }
 
     /** V13: how far ahead a rent receipt may issue scheduled dues automatically (company setting, default 31 days). */
@@ -256,13 +300,17 @@ class QuickReceiptController extends CompanyBaseController
         $this->guard();
         $c = $this->companyId();
         $data = $request->validate([
+            'receipt_mode' => ['nullable', Rule::in(['rent', 'independent'])],
+            'form_action' => ['nullable', Rule::in(['save', 'save_print'])],
             'idempotency_key' => ['required', 'string', 'max:64', 'regex:/^[A-Za-z0-9\-]+$/'],
-            'contact_id' => ['required', 'integer', Rule::exists('contacts', 'id')->where('company_id', $c)->whereNull('deleted_at')],
+            'contact_id' => ['nullable', 'integer', Rule::exists('contacts', 'id')->where('company_id', $c)->whereNull('deleted_at')],
             'lease_id' => ['nullable', 'integer', Rule::exists('leases', 'id')->where('company_id', $c)],
             'invoice_ids' => ['nullable', 'array', 'max:60'],
             'invoice_ids.*' => ['integer', 'distinct', Rule::exists('invoices', 'id')->where('company_id', $c)],
             'amount' => ['required', 'numeric', 'gt:0', 'max:999999999999.999', 'decimal:0,3'],
             'paid_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.today()->addDay()->toDateString()],
+            'coverage_from' => ['nullable', 'date_format:Y-m-d'],
+            'coverage_to' => ['nullable', 'date_format:Y-m-d'],
             'method' => ['required', Rule::in(\App\Support\PaymentMethods::activeCodes($c))],
             'financial_account_id' => ['required', 'integer', Rule::exists('financial_accounts', 'id')->where('company_id', $c)->where('is_active', true)],
             'reference' => ['nullable', 'string', 'max:120'],
@@ -271,10 +319,21 @@ class QuickReceiptController extends CompanyBaseController
             'allocate_oldest' => ['nullable', 'boolean'],
             'issue_dues' => ['nullable', 'boolean'],
         ]);
+        $formAction = $data['form_action'] ?? 'save';
+        if (!empty($data['coverage_from']) && !empty($data['coverage_to']) && $data['coverage_to'] < $data['coverage_from']) {
+            throw ValidationException::withMessages(['coverage_to' => 'نهاية فترة التغطية يجب أن تكون بعد بدايتها أو مساوية لها.']);
+        }
+
+        if (($data['receipt_mode'] ?? 'rent') === 'independent') {
+            return $this->storeIndependent($request, $c, $formAction);
+        }
+        if (empty($data['contact_id'])) {
+            throw ValidationException::withMessages(['contact_id' => 'اختر الدافع / المستأجر لسند القبض الإيجاري.']);
+        }
 
         // Idempotency: a repeated submit of the same form returns the receipt already posted.
         if ($existing = QuickReceipt::where('company_id', $c)->where('idempotency_key', $data['idempotency_key'])->first()) {
-            return redirect()->route('quick-receipt.show', $existing->id)->with('success', 'هذا السند مسجل مسبقاً — لم تُكرر الدفعة.');
+            return redirect()->to($this->receiptRedirectUrl('quick', $existing->id, $formAction))->with('success', 'هذا السند مسجل مسبقاً — لم تُكرر الدفعة.');
         }
 
         $contact = Contact::where('company_id', $c)->findOrFail($data['contact_id']);
@@ -300,24 +359,24 @@ class QuickReceiptController extends CompanyBaseController
                     $chosen = collect($data['invoice_ids'])->map(fn ($v) => (int) $v);
                     $foreign = $chosen->diff($open->pluck('id'));
                     if ($foreign->isNotEmpty()) {
-                        throw ValidationException::withMessages(['invoice_ids' => 'إحدى الفواتير المختارة مسددة أو لا تخص هذا المستأجر.']);
+                        throw ValidationException::withMessages(['invoice_ids' => 'أحد الاستحقاقات المختارة مسدد أو لا يخص هذا المستأجر.']);
                     }
                     $open = $open->whereIn('id', $chosen->all())->values();
                 }
                 // V11-F13: never guess the allocation. With several open invoices the user either picks
                 // them or explicitly asks for oldest-due-first allocation.
                 elseif ($open->count() > 1 && empty($data['allocate_oldest'])) {
-                    throw ValidationException::withMessages(['invoice_ids' => 'للمستأجر أكثر من فاتورة مستحقة: حدّد الفواتير المراد سدادها، أو اختر «التوزيع على الأقدم استحقاقاً» صراحةً.']);
+                    throw ValidationException::withMessages(['invoice_ids' => 'للمستأجر أكثر من استحقاق إيجار مفتوح: حدّد الاستحقاقات المراد سدادها، أو اختر «التوزيع على الأقدم استحقاقاً» صراحةً.']);
                 }
                 if ($open->isEmpty()) {
-                    throw ValidationException::withMessages(['amount' => 'لا توجد فواتير مستحقة لهذا المستأجر. أصدر فاتورة أولاً لتسجيل دفعة مقدمة.']);
+                    throw ValidationException::withMessages(['amount' => 'لا توجد مستحقات إيجارية مفتوحة لهذا المستأجر. أصدر استحقاقاً من جدول العقد أو فعّل إصدار المستحق الحالّ أولاً.']);
                 }
                 $amount = round((float) $data['amount'], 3);
                 // Re-read balances under row locks so two concurrent receipts cannot over-allocate.
                 $locked = Invoice::where('company_id', $c)->whereIn('id', $open->pluck('id'))->lockForUpdate()->get()->keyBy('id');
                 $outstanding = round($open->sum(fn ($i) => InvoicePaymentPoster::remaining($locked[$i->id])), 3);
                 if ($amount > $outstanding) {
-                    throw ValidationException::withMessages(['amount' => 'المبلغ ('.number_format($amount, 3).') يتجاوز المستحق على الفواتير المحددة ('.number_format($outstanding, 3).'). الدفعات المقدمة تتطلب إصدار فاتورة أولاً.']);
+                    throw ValidationException::withMessages(['amount' => 'المبلغ ('.number_format($amount, 3).') يتجاوز المتبقي على الاستحقاقات المحددة ('.number_format($outstanding, 3).'). الدفعات المقدمة تحتاج سياسة اعتماد أو استحقاقاً أولاً.']);
                 }
 
                 $receipt = QuickReceipt::create([
@@ -325,6 +384,7 @@ class QuickReceiptController extends CompanyBaseController
                     'contact_id' => $contact->id, 'lease_id' => $data['lease_id'] ?? null,
                     'financial_account_id' => $data['financial_account_id'], 'amount' => $amount, 'paid_on' => $data['paid_on'],
                     'method' => $data['method'], 'reference' => $data['reference'] ?? null, 'external_ref' => $data['external_ref'] ?? null,
+                    'coverage_from' => $data['coverage_from'] ?? null, 'coverage_to' => $data['coverage_to'] ?? null,
                     'notes' => trim(($data['notes'] ?? '').($issued ? ' [مستحقات صدرت من جدول العقد: '.implode('، ', $issued).']' : '')) ?: null,
                     'created_by' => auth()->id(),
                 ]);
@@ -344,7 +404,7 @@ class QuickReceiptController extends CompanyBaseController
                     $left = round($left - $part, 3);
                 }
                 if ($left > 0.0004) {
-                    throw ValidationException::withMessages(['amount' => 'تعذر توزيع كامل المبلغ على الفواتير.']);
+                    throw ValidationException::withMessages(['amount' => 'تعذر توزيع كامل المبلغ على الاستحقاقات المحددة.']);
                 }
                 return $receipt;
             });
@@ -352,13 +412,36 @@ class QuickReceiptController extends CompanyBaseController
             // Two simultaneous submits with the same key: the unique index rejects the second one.
             $existing = QuickReceipt::where('company_id', $c)->where('idempotency_key', $data['idempotency_key'])->first();
             if ($existing) {
-                return redirect()->route('quick-receipt.show', $existing->id)->with('success', 'هذا السند مسجل مسبقاً — لم تُكرر الدفعة.');
+                return redirect()->to($this->receiptRedirectUrl('quick', $existing->id, $formAction))->with('success', 'هذا السند مسجل مسبقاً — لم تُكرر الدفعة.');
             }
             throw $e;
         }
 
         Audit::record('payment', 'quick_receipts', $receipt->id, 'سند قبض سريع '.$receipt->number.' بمبلغ '.number_format((float) $receipt->amount, 3));
-        return redirect()->route('quick-receipt.show', $receipt->id)->with('success', 'تم تسجيل سند القبض '.$receipt->number.'.');
+        return redirect()->to($this->receiptRedirectUrl('quick', $receipt->id, $formAction))->with('success', 'تم تسجيل سند القبض '.$receipt->number.' والتحقق منه في قاعدة البيانات.');
+    }
+
+    private function receiptRedirectUrl(string $kind, int $id, string $formAction): string
+    {
+        $params = $kind === 'quick' ? ['receipt' => $id] : ['voucher' => $id];
+        if ($formAction === 'save_print') $params['print'] = 1;
+        return route($kind === 'quick' ? 'quick-receipt.show' : 'vouchers.show', $params);
+    }
+
+    /** Independent receipt branch: delegates to the exact shared VoucherController posting rules and VoucherPoster. */
+    private function storeIndependent(Request $request, int $c, string $formAction)
+    {
+        if (empty($request->input('contact_id')) && !trim((string) $request->input('party_name'))) {
+            throw ValidationException::withMessages(['party_name' => 'اكتب اسم الدافع أو اختره من جهات الاتصال.']);
+        }
+        $request->merge([
+            'voucher_date' => (string) $request->input('paid_on'),
+            'description' => trim((string) ($request->input('description') ?: $request->input('notes'))),
+        ]);
+        [$voucher, $wasExisting] = app(VoucherController::class)->postVoucher($request, 'receipt');
+        $msg = $wasExisting ? 'هذا السند مسجل مسبقاً — لم تُكرر القيمة أو القيد.'
+            : ($voucher->status === 'pending_approval' ? 'حُفظ السند '.$voucher->number.' بانتظار الاعتماد — لم يؤثر على الأرصدة بعد.' : 'تم حفظ سند القبض '.$voucher->number.' وترحيله والتحقق منه.');
+        return redirect()->to($this->receiptRedirectUrl('voucher', (int) $voucher->id, $formAction))->with('success', $msg);
     }
 
     /**

@@ -15,6 +15,9 @@
  <tr><td class="k">العقد</td><td>{{ $firstLease?->contract_number ?? '—' }}</td><td class="k">العقار / الوحدة</td><td>{{ $firstLease?->unit?->property?->name }} / {{ $firstLease?->unit?->code }}</td></tr>
  @endif
  <tr><td class="k">الرقم المرجعي الخارجي</td><td>{{ $receipt->external_ref ?: '—' }}</td><td class="k">مرجع التحويل / الإيصال</td><td>{{ $receipt->reference ?: '—' }}</td></tr>
+@if($receipt->coverage_from || $receipt->coverage_to)
+ <tr><td class="k">فترة تغطية الإيجار (اختياري)</td><td colspan="3"><span dir="ltr">{{ $receipt->coverage_from?->format('Y-m-d') ?? '—' }} → {{ $receipt->coverage_to?->format('Y-m-d') ?? '—' }}</span></td></tr>
+@endif
 </table>
 <div class="amount-box">
  <div>المبلغ المستلم</div>
@@ -22,7 +25,7 @@
  <div class="words">{{ \App\Support\ArabicAmount::money($receipt->amount, $company->currency) }}</div>
 </div>
 <table class="doc-table">
- <thead><tr><th>الفاتورة</th><th>العقد / الوحدة</th><th>قيمة الفاتورة</th><th>المسدد بهذا السند</th><th>المتبقي بعد السداد</th></tr></thead>
+ <thead><tr><th>مرجع الاستحقاق</th><th>العقد / الوحدة</th><th>قيمة الاستحقاق</th><th>المسدد بهذا السند</th><th>المتبقي بعد السداد</th></tr></thead>
  <tbody>
  @foreach($receipt->payments as $p)
   <tr @if($p->reverses_payment_id || $p->amount < 0) style="color:#b91c1c" @endif>
@@ -35,7 +38,8 @@
  @endforeach
  </tbody>
 </table>
-@if($receipt->notes)<p style="margin:8px 0"><b>ملاحظات:</b> {{ $receipt->notes }}</p>@endif
+@if($receipt->notes)<p style="margin:8px 0"><b>البيان:</b> {{ $receipt->notes }}</p>@endif
+<p style="font-size:10px;color:#52687c;margin:6px 0 0">سند قبض لاستلام مبلغ فعلي — مستند تحصيل داخلي وليس مستنداً ضريبياً إلكترونياً. فترة التغطية الإيجارية (عند إدخالها) مستقلة عن تاريخ القبض الفعلي.</p>
 <table class="doc-sign" role="presentation">
  <tr>
   <td><div class="line"><span class="lbl">المستلم (المنشئ)</span><span class="nm">{{ $receipt->creator?->name ?: '.........................' }}</span></div></td>

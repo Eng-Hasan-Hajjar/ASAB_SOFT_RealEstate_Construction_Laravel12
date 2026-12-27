@@ -160,6 +160,17 @@ class VoucherController extends CompanyBaseController
 
     public function store(Request $request, string $type)
     {
+        [$voucher, $wasExisting] = $this->postVoucher($request, $type);
+        if ($wasExisting) {
+            return redirect()->route('vouchers.show', $voucher->id)->with('success', 'هذا السند مسجل مسبقاً — لم يُكرر.');
+        }
+        $msg = $voucher->status === 'pending_approval' ? 'حُفظ السند '.$voucher->number.' بانتظار اعتماد المدير لتجاوزه حد الاعتماد؛ لم يؤثر على الأرصدة بعد.' : 'تم ترحيل السند '.$voucher->number.'.';
+        return redirect()->route('vouchers.show', $voucher->id)->with('success', $msg);
+    }
+
+    /** Shared validation + posting path used by both VoucherController::store and unified QuickReceipt independent mode. */
+    public function postVoucher(Request $request, string $type): array
+    {
         $this->guard();
         abort_unless(in_array($type, ['receipt', 'disbursement'], true), 404);
         $c = $this->companyId();
@@ -182,6 +193,8 @@ class VoucherController extends CompanyBaseController
             'method' => ['required', Rule::in(PaymentMethods::activeCodes($c))],
             'amount' => ['required', 'numeric', 'gt:0', 'max:999999999999.999', 'decimal:0,3'],
             'voucher_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.today()->addDay()->toDateString()],
+            'coverage_from' => ['nullable', 'date_format:Y-m-d'],
+            'coverage_to' => ['nullable', 'date_format:Y-m-d'],
             'reference' => ['nullable', 'string', 'max:120'],
             'external_ref' => ['nullable', 'string', 'max:120'],
             'description' => ['required', 'string', 'min:3', 'max:2000'],
@@ -190,6 +203,9 @@ class VoucherController extends CompanyBaseController
             'deposit_holder_confirmed' => ['nullable', 'boolean'],
             'attachment' => ['nullable', 'file', 'max:5120', 'mimes:jpg,jpeg,png,webp,pdf'],
         ]);
+        if (!empty($data['coverage_from']) && !empty($data['coverage_to']) && $data['coverage_to'] < $data['coverage_from']) {
+            throw ValidationException::withMessages(['coverage_to' => 'نهاية فترة التغطية يجب أن تكون بعد بدايتها أو مساوية لها.']);
+        }
         $def = VoucherKinds::get($type, $data['kind'], $c);
         $needs = $def[3];
 
@@ -241,7 +257,7 @@ class VoucherController extends CompanyBaseController
         \App\Services\InvoicePaymentPoster::assertAccountMatchesMethod($account, $data['method']);
 
         if ($existing = Voucher::where('company_id', $c)->where('idempotency_key', $data['idempotency_key'])->first()) {
-            return redirect()->route('vouchers.show', $existing->id)->with('success', 'هذا السند مسجل مسبقاً — لم يُكرر.');
+            return [$existing, true];
         }
         if ($request->hasFile('attachment')) {
             $file = $request->file('attachment');
@@ -257,7 +273,7 @@ class VoucherController extends CompanyBaseController
             $voucher = VoucherPoster::create($c, $type, $data, auth()->user(), $this->role());
         } catch (QueryException $e) {
             if ($existing = Voucher::where('company_id', $c)->where('idempotency_key', $data['idempotency_key'])->first()) {
-                return redirect()->route('vouchers.show', $existing->id)->with('success', 'هذا السند مسجل مسبقاً — لم يُكرر.');
+                return [$existing, true];
             }
             throw $e;
         } catch (ValidationException $e) {
@@ -265,8 +281,7 @@ class VoucherController extends CompanyBaseController
             throw $e;
         }
         Audit::record('created', 'vouchers', $voucher->id, ($type === 'receipt' ? 'سند قبض ' : 'سند صرف ').$voucher->number.' — '.$voucher->kindLabel().' بمبلغ '.number_format((float) $voucher->amount, 3));
-        $msg = $voucher->status === 'pending_approval' ? 'حُفظ السند '.$voucher->number.' بانتظار اعتماد المدير لتجاوزه حد الاعتماد؛ لم يؤثر على الأرصدة بعد.' : 'تم ترحيل السند '.$voucher->number.'.';
-        return redirect()->route('vouchers.show', $voucher->id)->with('success', $msg);
+        return [$voucher->fresh(), false];
     }
 
     private function openDeposit(int $c, array $data): SecurityDeposit

@@ -19,7 +19,10 @@ class WebAssistantService
         private LocalAssistant $local,
         private V23StaffFlow $flow,
         private V23WebBridge $bridge,
-    ) {}
+        private ?V23ConversationClient $sharedEngine = null,
+    ) {
+        $this->sharedEngine ??= new V23ConversationClient();
+    }
 
     public function ask(string $question, User $user, int $companyId, bool $resetContext = false): array
     {
@@ -27,10 +30,16 @@ class WebAssistantService
         if ($resetContext) {
             if ($user->role !== 'field_worker') ConversationContext::forget(AssistantScope::current($user));
             $this->flow->reset($user);
+            $this->resetSharedConversation($user);
         }
 
         if ($user->role === 'field_worker') {
             return $this->cleanResponse($this->flow->handleFieldWorker($user, $question));
+        }
+
+        if ($this->sharedEngine && $this->sharedEngine->supports($user)) {
+            $shared = $this->sharedEngine->ask($user, $question);
+            if ($shared !== null) return $this->cleanResponse($shared);
         }
 
         $flowReply = $this->flow->handleStaff($user, $question);
@@ -59,6 +68,17 @@ class WebAssistantService
     {
         $this->assertContext($user, $companyId);
         return $this->cleanResponse($this->flow->cancel($user));
+    }
+
+    private function resetSharedConversation(User $user): void
+    {
+        try {
+            if ((int) $user->company_id === (int) \App\Support\AgentOperations::C) {
+                $this->bridge->actorFor($user) && \App\Support\AgentOperations::resetConversation($this->bridge->actorFor($user));
+            }
+        } catch (\Throwable) {
+            // Resetting session-local flow above still succeeds when shared state is unavailable.
+        }
     }
 
     private function assertContext(User $user, int $companyId): void

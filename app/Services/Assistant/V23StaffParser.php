@@ -107,7 +107,7 @@ final class V23StaffParser
         }
 
         // Maintenance ticket creation (common area per V23 contract — explicit confirmation required).
-        if (preg_match('/(?:بلاغ\s+صيانة\s*[:：]|(?:أنشئ|انشئ|سجل|تسجيل|أضف|افتح|فتح|إنشاء)\s+(?:لي\s+)?(?:بلاغ\s+صيانة|بلاغ))/u', $q)) {
+        if (preg_match('/(?:بلاغ\s+صيانة\s*[:：]|(?:أنشئ|انشئ|سجل|تسجيل|أضف|افتح|فتح|إنشاء)\s+(?:لي\s+)?(?:بلاغ\s+صيانة|بلاغ)|(?:أريد|اريد|أبغى|ابغي|أبي|ابي|بدي)\s+تقديم\s+(?:لي\s+)?(?:بلاغ\s+صيانة|طلب\s+صيانة)|^تقديم\s+بلاغ\s+صيانة\s*$)/u', $q)) {
             $rest = preg_replace('/^(?:أنشئ|انشئ|سجل|تسجيل|أضف|افتح|فتح|إنشاء)\s+(?:لي\s+)?/u', '', $q);
             $rest = preg_replace('/^بلاغ(?:\s+صيانة)?\s*[:：]?\s*/u', '', (string) $rest);
             return ['type' => 'ticket_create'] + self::extractTicketFields($rest);

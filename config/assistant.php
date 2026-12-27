@@ -12,6 +12,12 @@ return [
         'timeout' => (float) env('ASSISTANT_LLM_TIMEOUT', 3),
         'allow_remote' => env('ASSISTANT_LLM_ALLOW_REMOTE', false),
     ],
+    // Shared V23 conversational engine over loopback nginx (web sessions only; identity from session).
+    'v23_bridge' => [
+        'enabled' => env('ASAB_V23_BRIDGE_ENABLED', false),
+        'url' => env('ASAB_V23_BRIDGE_URL', 'http://127.0.0.1:18080/answer'),
+        'timeout' => (float) env('ASAB_V23_BRIDGE_TIMEOUT', 48),
+    ],
     // Messages kept per user for the history panel (older ones remain in the audit table).
     'history' => 20,
 ];

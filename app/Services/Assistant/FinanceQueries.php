@@ -41,7 +41,7 @@ final class FinanceQueries extends Queries
             ->groupBy('invoices.contact_id')->orderByDesc('balance')->limit(10)->get();
         $url = route('invoices.index', ['status' => 'overdue'] + $this->loc($e));
         if (!(int) $tot->n) return Answer::make('لا توجد مستحقات إيجار متأخرة غير مسددة في '.$this->where($e).' حتى اليوم '.today()->toDateString().'.', 'overdue_rent')
-            ->method('مستحقات (فواتير داخلية) غير ملغاة تاريخ استحقاقها قبل اليوم وما زال عليها رصيد بعد الدفعات المرحّلة.')->source('المستحقات المتأخرة', $url);
+            ->method('استحقاقات إيجارية (مطالبات مالية داخلية) غير ملغاة تاريخ استحقاقها قبل اليوم وما زال عليها رصيد بعد الدفعات المرحّلة.')->source('المستحقات المتأخرة', $url);
         $text = 'المستأجرون المتأخرون عن السداد في '.$this->where($e).': '.$tot->tenants.' مستأجراً، على '.$tot->n.' مستحقاً، بإجمالي متأخرات '.$this->money($tot->total).' حتى اليوم '.today()->toDateString().'.';
         foreach ($rows->take(5) as $r) $text .= "\n".'• '.($r->name ?: 'بدون اسم').' — '.$this->money($r->balance).' (أقدم استحقاق '.$r->oldest.')';
         return Answer::make($text, 'overdue_rent')->title('متأخرات الإيجار')

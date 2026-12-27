@@ -19,5 +19,6 @@
 !/bootstrap/cache/.gitignore
 
 /storage/app/private/asab-gallery/
+/storage/app/private/asab-agent-operations/
 /storage/app/asab-private-import/*
 !/storage/app/asab-private-import/.gitignore

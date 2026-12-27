@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class QuickReceipt extends Model
 {
     protected $guarded = ['id'];
-    protected $casts = ['paid_on' => 'date:Y-m-d', 'amount' => 'decimal:3', 'voided_at' => 'datetime'];
+    protected $casts = ['paid_on' => 'date:Y-m-d', 'coverage_from' => 'date:Y-m-d', 'coverage_to' => 'date:Y-m-d', 'amount' => 'decimal:3', 'voided_at' => 'datetime'];
     public function voider() { return $this->belongsTo(User::class, 'voided_by'); }
     public function isVoided(): bool { return $this->voided_at !== null; }
 

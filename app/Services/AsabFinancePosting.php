@@ -36,11 +36,11 @@ final class AsabFinancePosting
                 if(!$invoice || !in_array($invoice->status,['unpaid','partially_paid'],true) || !$lease || !in_array($lease->status,['active','ended'],true)
                     || (int)$lease->company_id!==$company || (int)$lease->contact_id!==(int)$invoice->contact_id || (int)$lease->contact?->company_id!==$company
                     || (int)$lease->unit?->company_id!==$company || (int)$lease->unit?->property?->company_id!==$company)
-                    throw new RuntimeException('اختر فاتورة غير مسددة لعقد موثق داخل الشركة، وتأكد من تطابق المستأجر.');
+                    throw new RuntimeException('اختر استحقاق إيجار غير مسدد لعقد موثق داخل الشركة، وتأكد من تطابق المستأجر.');
                 if(($h->unit_id && (int)$h->unit_id!==(int)$lease->unit_id) || ($h->property_id && (int)$h->property_id!==(int)$lease->unit->property_id))
                     throw new RuntimeException('العقار أو الوحدة لا يطابق البيانات المرتبطة بالمصدر.');
                 $remaining=round((float)$invoice->amount-(float)Payment::where('company_id',$company)->where('invoice_id',$invoice->id)->sum('amount'),3);
-                if((float)$h->source_amount>$remaining)throw new RuntimeException('المبلغ يتجاوز الرصيد المتبقي للفاتورة.');
+                if((float)$h->source_amount>$remaining)throw new RuntimeException('المبلغ يتجاوز الرصيد المتبقي على الاستحقاق.');
                 $ref=mb_substr($h->voucher_number?:$evidence,0,120);
                 if(Payment::where('company_id',$company)->where('reference',$ref)
                     ->when($h->channel==='bank',fn($q)=>$q->where('amount',$h->source_amount)->where('paid_on',$date))->exists())
@@ -57,7 +57,7 @@ final class AsabFinancePosting
             }else{
                 $category=$data['category']??'';
                 if(!empty($data['invoice_id']) || !in_array($category,['maintenance','utilities','salary','supplies','commission','deposit','refund','general','other'],true))
-                    throw new RuntimeException('المصروف يحتاج تصنيفًا ولا يرتبط بفاتورة تحصيل.');
+                    throw new RuntimeException('المصروف يحتاج تصنيفًا ولا يرتبط باستحقاق إيجار.');
             }
             if(!$apply)return true;
             $ledger=LedgerEntry::create([

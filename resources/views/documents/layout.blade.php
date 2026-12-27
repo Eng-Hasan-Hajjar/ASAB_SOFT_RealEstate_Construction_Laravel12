@@ -126,5 +126,8 @@
    <div>صُدر عبر نظام عصب سوفت · {{ $company->name ?? '' }} · {{ now()->format('Y-m-d H:i') }}</div>
   </div>
  </div>
+@if(request('print') && !($pdfMode ?? false))
+<script>window.addEventListener('load',function(){setTimeout(function(){window.print();},120);});</script>
+@endif
 </body>
 </html>

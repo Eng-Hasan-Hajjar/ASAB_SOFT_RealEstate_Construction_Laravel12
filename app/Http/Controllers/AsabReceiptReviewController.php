@@ -41,6 +41,6 @@ final class AsabReceiptReviewController extends CompanyBaseController
         try{$made=$posting->settle($company,$record->source_key,$data,true,auth()->id());}
         catch(RuntimeException $e){throw ValidationException::withMessages(['receipt'=>$e->getMessage()]);}
         if($made)Audit::record('posted','excel_receipts',$receipt,'ترحيل دفعة تاريخية معتمدة');
-        return redirect()->route('asab.receipts.show',$receipt)->with('success',$made?'تم حفظ الدفعة وربطها بالفاتورة وإضافة قيد التحصيل.':'هذه الدفعة مرحّلة مسبقًا.');
+        return redirect()->route('asab.receipts.show',$receipt)->with('success',$made?'تم حفظ الدفعة وربطها باستحقاق الإيجار وإضافة قيد التحصيل.':'هذه الدفعة مرحّلة مسبقًا.');
     }
 }

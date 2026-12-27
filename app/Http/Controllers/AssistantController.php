@@ -72,6 +72,8 @@ class AssistantController extends CompanyBaseController
             ];
         }
         $this->recordAudit($c, (int) $user->id, $data['question'], $response);
+        if (empty($response['monitor_logged'])) $this->recordInteractionMonitor($c, $user, $data['question'], $response);
+        unset($response['monitor_logged']);
         return response()->json($response);
     }
 
@@ -92,6 +94,7 @@ class AssistantController extends CompanyBaseController
             ], 500);
         }
         $this->recordAudit($c, (int) $user->id, '[تأكيد إجراء] '.$data['code'], $response);
+        $this->recordInteractionMonitor($c, $user, '[تأكيد إجراء]', $response);
         return response()->json($response);
     }
 
@@ -106,7 +109,34 @@ class AssistantController extends CompanyBaseController
             return response()->json(['intent' => 'cancel_error', 'action_state' => 'read_only', 'answer' => 'تعذّر إلغاء المسودة الآن. حاول مجدداً.'], 500);
         }
         $this->recordAudit($c, (int) $user->id, 'إلغاء المسودة', $response);
+        $this->recordInteractionMonitor($c, $user, 'إلغاء المسودة', $response);
         return response()->json($response);
+    }
+
+    private function recordInteractionMonitor(int $c, $user, string $question, array $response): void
+    {
+        try {
+            if (!\Illuminate\Support\Facades\Schema::hasTable('agent_interactions')) return;
+            $redact = fn (string $s) => \App\Support\AgentOperations::redactForLog($s);
+            $state = in_array($response['action_state'] ?? '', ['read_only', 'proposed', 'completed', 'cancelled'], true) ? $response['action_state'] : 'read_only';
+            $rec = $response['record'] ?? null;
+            \App\Models\AgentInteraction::create([
+                'company_id' => $c, 'channel' => 'web',
+                'conversation_id' => 'w'.substr(hash('sha256', 'web:'.$c.':'.$user->id), 0, 14),
+                'user_id' => (int) $user->id, 'linked_status' => 'session_verified',
+                'principal_role' => mb_substr((string) $user->role, 0, 40),
+                'intent' => mb_substr($redact((string) ($response['intent'] ?? 'general')), 0, 60),
+                'message' => mb_substr($redact($question), 0, 2000),
+                'response' => mb_substr($redact((string) ($response['answer'] ?? '')), 0, 4000),
+                'action_state' => $state, 'action_status' => null,
+                'record_ref' => is_array($rec) ? mb_substr((string) ($rec['reference'] ?? $rec['id'] ?? ''), 0, 120) : null,
+                'db_verified' => $state === 'completed' && is_array($rec),
+                'duration_ms' => max(0, (int) ($response['duration_ms'] ?? 0)),
+                'trace_id' => substr(preg_replace('/[^A-Za-z0-9]/', '', (string) ($response['trace_id'] ?? bin2hex(random_bytes(6)))), 0, 24),
+            ]);
+        } catch (Throwable) {
+            // Monitoring must never break a user answer.
+        }
     }
 
     private function recordAudit(int $c, int $userId, string $question, array $response): void

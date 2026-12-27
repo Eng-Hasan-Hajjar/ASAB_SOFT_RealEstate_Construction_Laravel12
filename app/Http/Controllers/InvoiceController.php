@@ -47,18 +47,18 @@ class InvoiceController extends CompanyBaseController {
   if(!empty($data['period_start']) && empty($data['lease_id']))throw ValidationException::withMessages(['lease_id'=>'الفترة الإيجارية تحتاج إلى عقد.']);
   if(!empty($data['lease_id'])) {
    $lease=Lease::where('company_id',$c)->findOrFail($data['lease_id']);
-   if(!in_array($lease->status,['active','ended'],true))throw ValidationException::withMessages(['lease_id'=>'لا يمكن إصدار فاتورة لمسودة أو عقد ملغى.']);
+   if(!in_array($lease->status,['active','ended'],true))throw ValidationException::withMessages(['lease_id'=>'لا يمكن إصدار استحقاق إيجار لمسودة عقد أو عقد ملغى.']);
    if(!empty($data['period_start'])){
-    if($data['period_start']<$lease->starts_on||$data['period_end']>$lease->ends_on)throw ValidationException::withMessages(['period_start'=>'فترة الفاتورة يجب أن تقع ضمن مدة العقد.']);
+    if($data['period_start']<$lease->starts_on||$data['period_end']>$lease->ends_on)throw ValidationException::withMessages(['period_start'=>'فترة تغطية الإيجار يجب أن تقع ضمن مدة العقد.']);
     if(Invoice::where('company_id',$c)->where('lease_id',$lease->id)->where('period_start',$data['period_start'])->exists())
-      throw ValidationException::withMessages(['period_start'=>'توجد فاتورة مرتبطة ببداية الفترة نفسها لهذا العقد.']);
+      throw ValidationException::withMessages(['period_start'=>'توجد مطالبة مالية مرتبطة ببداية الفترة نفسها لهذا العقد.']);
    }
    if((int)$lease->contact_id!==(int)$data['contact_id'])throw ValidationException::withMessages(['contact_id'=>'المستأجر لا يطابق المستأجر المرتبط بالعقد.']);
   }
   $data['number']='INV-'.now()->format('ymd').'-'.strtoupper(bin2hex(random_bytes(4)));
   $invoice=Invoice::create([...$data,'company_id'=>$c,'status'=>'unpaid']);
-  Audit::record('created','invoices',$invoice->id,'فاتورة '.$invoice->number);
-  return redirect()->route('invoices.show',$invoice)->with('success','تم إصدار الفاتورة.');
+  Audit::record('created','invoices',$invoice->id,'استحقاق إيجار '.$invoice->number);
+  return redirect()->route('invoices.show',$invoice)->with('success','تم إصدار المطالبة المالية (استحقاق الإيجار).');
  }
  public function show(int $invoice){$c=$this->companyId();$record=Invoice::where('company_id',$c)->with(['contact','lease.unit','payments'])->findOrFail($invoice);$this->assertPropertyVisible($record->lease?->unit?->property_id);$accounts=FinancialAccount::where('company_id',$c)->where('is_active',true)->orderBy('name')->get();$methods=\App\Support\PaymentMethods::active($c);return view('invoices.show',compact('record','accounts','methods'));}
  public function pay(Request $request,int $invoice){
@@ -71,7 +71,7 @@ class InvoiceController extends CompanyBaseController {
   $this->assertPropertyVisible(Invoice::where('company_id',$c)->with('lease.unit')->findOrFail($invoice)->lease?->unit?->property_id);
   // V11: the posting logic lives in InvoicePaymentPoster, shared with the Quick Receipt screen.
   $payment=DB::transaction(fn()=>\App\Services\InvoicePaymentPoster::post($c,$invoice,$data));
-  Audit::record('payment','payments',$payment->id,'دفعة مسددة لفاتورة '.$invoice);
-  return back()->with('success','تم تسجيل الدفعة وتحديث حالة الفاتورة.');
+  Audit::record('payment','payments',$payment->id,'دفعة مسددة على استحقاق '.$invoice);
+  return back()->with('success','تم تسجيل الدفعة وتحديث حالة الاستحقاق الإيجاري.');
  }
 }

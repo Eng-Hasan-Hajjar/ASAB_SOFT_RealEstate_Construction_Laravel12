@@ -22,7 +22,7 @@
 @elseif($alert==='expiring')<div class="flash" role="status" style="margin-top:18px">⏳ ينتهي العقد خلال {{ today()->diffInDays(\Illuminate\Support\Carbon::parse($record->ends_on)) }} يوماً ({{ $record->ends_on }}).</div>@endif
 
 <section class="panel" style="margin-top:18px" aria-labelledby="schedTitle">
- <div class="panel-head"><h3 id="schedTitle">جدول الدفعات</h3><span class="tiny-label">تخطيط فقط — لا يُنشئ تحصيلاً. الفاتورة تُصدر عند الاستحقاق والدفع يتم عبر سند القبض.</span></div>
+ <div class="panel-head"><h3 id="schedTitle">جدول الدفعات</h3><span class="tiny-label">تخطيط فقط — لا يُنشئ تحصيلاً. استحقاق الإيجار يُصدر من الجدول والدفع يتم عبر سند قبض.</span></div>
  @if($record->installments->isEmpty())
   <div class="empty-small">لا يوجد جدول دفعات لهذا العقد بعد.</div>
   @if($canPlan && in_array($record->status,['draft','active','ended'],true) && isset(\App\Services\LeaseSchedule::CYCLE_MONTHS[$record->billing_cycle]))
@@ -30,7 +30,7 @@
   @endif
  @else
   <div class="table-scroll"><table class="data-table">
-   <thead><tr><th>#</th><th>الاستحقاق</th><th>الفترة</th><th>المبلغ</th><th>الحالة</th><th>الفاتورة</th></tr></thead>
+   <thead><tr><th>#</th><th>الاستحقاق</th><th>الفترة</th><th>المبلغ</th><th>الحالة</th><th>المستحق المرتبط</th></tr></thead>
    <tbody>
    @foreach($record->installments as $i)
     <tr class="{{ $i->status==='scheduled' && $i->due_on->toDateString() < today()->toDateString() ? 'is-overdue':'' }}">

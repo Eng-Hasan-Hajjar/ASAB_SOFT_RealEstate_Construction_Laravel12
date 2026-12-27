@@ -115,6 +115,7 @@ Route::middleware(['auth','active'])->group(function(){
   Route::middleware('role:company_admin,manager,accountant')->prefix('quick-receipt')->name('quick-receipt.')->group(function(){
    Route::get('/',[\App\Http\Controllers\QuickReceiptController::class,'index'])->name('index');
    Route::get('/search',[\App\Http\Controllers\QuickReceiptController::class,'search'])->middleware('throttle:120,1')->name('search');
+   Route::get('/open-dues',[\App\Http\Controllers\QuickReceiptController::class,'openDues'])->middleware('throttle:120,1')->name('open-dues');
    Route::post('/',[\App\Http\Controllers\QuickReceiptController::class,'store'])->middleware('throttle:30,1')->name('store');
    Route::get('/{receipt}',[\App\Http\Controllers\QuickReceiptController::class,'show'])->whereNumber('receipt')->name('show');
    Route::post('/{receipt}/void',[\App\Http\Controllers\QuickReceiptController::class,'void'])->whereNumber('receipt')->name('void');
@@ -271,6 +272,23 @@ Route::middleware(['auth','active'])->group(function(){
  });
  Route::patch('/finance/accounts/{account}/responsible',[\App\Http\Controllers\FinanceController::class,'accountResponsible'])->whereNumber('account')->middleware('role:company_admin,manager')->name('finance.accounts.responsible');
 });
+
+// V18b/V23 customer agent knowledge, verified channel account linking, and protected conversation monitoring.
+Route::middleware(['auth','active','role:company_admin,manager','subscription'])
+ ->prefix('agent-knowledge')->name('agent-knowledge.')->group(function(){
+    Route::get('/',[\App\Http\Controllers\AgentPublicKnowledgeController::class,'index'])->name('index');
+    Route::get('/download',[\App\Http\Controllers\AgentPublicKnowledgeController::class,'download'])->name('download');
+    Route::post('/preview',[\App\Http\Controllers\AgentPublicKnowledgeController::class,'preview'])->middleware('throttle:10,1')->name('preview');
+    Route::post('/publish',[\App\Http\Controllers\AgentPublicKnowledgeController::class,'publish'])->middleware('throttle:6,1')->name('publish');
+ });
+Route::middleware(['auth','active','role:company_admin,manager','subscription'])
+ ->prefix('agent-operations')->name('agent-operations.')->group(function(){
+    Route::get('/',[\App\Http\Controllers\AgentOperationsController::class,'index'])->name('index');
+    Route::post('/bind',[\App\Http\Controllers\AgentOperationsController::class,'bind'])->middleware('throttle:10,1')->name('bind');
+    Route::post('/revoke',[\App\Http\Controllers\AgentOperationsController::class,'revoke'])->middleware('throttle:10,1')->name('revoke');
+ });
+Route::middleware(['auth','active','role:company_admin,manager','subscription'])
+ ->get('/agent-monitoring',[\App\Http\Controllers\AgentMonitoringController::class,'index'])->name('agent-monitoring.index');
 
 // V23 authenticated web assistant: session identity only; field_worker gets strict self-task scope; portal roles excluded.
 Route::middleware(['auth','active','subscription'])->group(function(){

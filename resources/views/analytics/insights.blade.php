@@ -11,7 +11,7 @@
   <small>الفترة {{ $scope->label() }} · آخر احتساب {{ $result['generated_at']->format('Y-m-d H:i') }} · القراءة الناقصة لا تُعامل كصفر.</small>
 </section>
 @if(!$result['has_data'])
-<section class="panel v12-empty-analysis"><h2>ما الذي ينقص؟</h2><ul><li>سجلات وحدات أو فواتير أو قيود مالية ضمن الصلاحية.</li><li>قراءتان متتابعتان على الأقل لكل عداد، وأربعة أشهر كاملة لتحليل الشذوذ الشهري.</li><li>فترتان متساويتان عند مقارنة التحصيل أو المصروف.</li></ul></section>
+<section class="panel v12-empty-analysis"><h2>ما الذي ينقص؟</h2><ul><li>سجلات وحدات أو مستحقات إيجارية أو قيود مالية ضمن الصلاحية.</li><li>قراءتان متتابعتان على الأقل لكل عداد، وأربعة أشهر كاملة لتحليل الشذوذ الشهري.</li><li>فترتان متساويتان عند مقارنة التحصيل أو المصروف.</li></ul></section>
 @endif
 <div class="v12-insight-list">
 @forelse($result['insights'] as $insight)

@@ -80,7 +80,7 @@ final class V11SecurityAndUiTest extends TestCase
     {
         $c = $this->company('home');
         $this->actingAs($this->user($c, 'accountant'));
-        $this->get('/dashboard')->assertOk()->assertSee('سند قبض سريع')->assertSee('الفواتير المستحقة')
+        $this->get('/dashboard')->assertOk()->assertSee('سند قبض سريع')->assertSee('المستحقات الإيجارية')
             ->assertSee('asab-select.js')->assertSee('asab-v11.css')->assertSee('v11-actions', false);
 
         $this->actingAs($this->user($c, 'agent'));

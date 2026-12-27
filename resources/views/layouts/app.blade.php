@@ -80,8 +80,8 @@
             ['reservations.index','الحجوزات والإقامات القصيرة','calendar','reservations.*'],
         ],
         ...($financeVisible?['السندات'=>[
-            ['quick-receipt.index','سند قبض سريع (إيجار)','wallet','quick-receipt.*'],
-            ['vouchers.create','سند قبض مباشر (سعي/تأمين/أخرى)','wallet','vouchers.create',['type'=>'receipt']],
+            ['quick-receipt.index','سند قبض سريع','wallet','quick-receipt.*'],
+            ['quick-receipt.index','سند قبض مستقل (سعي/تأمين)','wallet','quick-receipt.*',['mode'=>'independent']],
             ['vouchers.create','سند صرف جديد','wallet','vouchers.create',['type'=>'disbursement']],
             ['vouchers.index','سجل السندات','document','vouchers.index|vouchers.show'],
             ['handover.index','التسليم المالي للمحاسب','check','handover.*'],
@@ -116,6 +116,11 @@
             ]:[]),
             // V10-F06 / V10-F04 — audit trail & recycle bin (management only).
             ...($financeManage?[
+                ['agent-monitoring.index','مراقبة محادثات الوكيل','spark','agent-monitoring.*'],
+                ...(($wsCompany && (int)$wsCompany->id===2)?[
+                    ['agent-operations.index','ربط حسابات الوكيل','shield','agent-operations.*'],
+                    ['agent-knowledge.index','قاعدة معرفة الوكيل','book','agent-knowledge.*'],
+                ]:[]),
                 ['activity-log.index','سجل النشاطات','shield','activity-log.*'],
                 ['trash.index','سلة المحذوفات','trash','trash.*'],
             ]:[]),

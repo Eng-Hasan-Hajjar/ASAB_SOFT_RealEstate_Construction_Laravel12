@@ -160,3 +160,7 @@
   #appShell .btn:hover,#appShell .v11-action:hover{transform:none}
   .asab-modal{animation:none}
 }
+
+/* V24 Arabic date direction: Arabic labels stay RTL while native date segments and numeric values never mirror. */
+#appShell label, #appShell .field-label, #appShell .form-field label { direction: rtl; }
+#appShell input[type="date"] { direction: ltr !important; text-align: left !important; unicode-bidi: isolate; }

@@ -87,7 +87,7 @@
   <div class="stat-card"><span>المسدد المخصص على الدفعات</span><strong>{{ $st['company']->money($st['totals']['paid']) }}</strong></div>
   <div class="stat-card"><span>المتبقي على الدفعات</span><strong>{{ $st['company']->money($st['totals']['remaining']) }}</strong><small class="muted">متأخر: {{ $st['totals']['overdue_count'] }} قسط</small></div>
  </div>
- <p class="soft-note">الحساب بالتوقيت التجاري للشركة ({{ $st['timezone'] }}, تاريخ اليوم {{ $st['today'] }}). <b>الفترة من/إلى وتاريخ الاستحقاق</b> يخصّان فترة تغطية الإيجار من جدول العقد، وهما مستقلان تماماً عن <b>تاريخ إجراء الدفعة الفعلي</b> في عمود «تواريخ الدفع الفعلية». المسدد محسوب من الدفعات المرتبطة بفاتورة القسط صافي قيود العكس.</p>
+ <p class="soft-note">الحساب بالتوقيت التجاري للشركة ({{ $st['timezone'] }}, تاريخ اليوم {{ $st['today'] }}). <b>الفترة من/إلى وتاريخ الاستحقاق</b> يخصّان فترة تغطية الإيجار من جدول العقد، وهما مستقلان تماماً عن <b>تاريخ إجراء الدفعة الفعلي</b> في عمود «تواريخ الدفع الفعلية». المسدد محسوب من الدفعات المرتبطة باستحقاق القسط صافي قيود العكس.</p>
  @if($st['cancelled_count']>0)<p class="tiny-label">تم استبعاد {{ $st['cancelled_count'] }} قسط ملغى من مجاميع الاستحقاق دون حذف سجلاته.</p>@endif
 
  @forelse($st['grouped'] as $grp)
@@ -115,11 +115,11 @@
    </tbody>
    <tfoot><tr><th colspan="3">مجموع الأقساط المعروضة لهذا العقد</th><th>{{ number_format(collect($grp['rows'])->sum('due'),2) }}</th><th>{{ number_format(collect($grp['rows'])->sum('paid'),2) }}</th><th>{{ number_format(collect($grp['rows'])->sum('remaining'),2) }}</th><th colspan="3"></th></tr></tfoot>
   </table></div></section>
- @empty<div class="panel empty-small">لا توجد دفعات مجدولة أو فواتير مستحقات تطابق الفلاتر الحالية.</div>@endforelse
+ @empty<div class="panel empty-small">لا توجد أقساط مجدولة أو مستحقات إيجارية تطابق الفلاتر الحالية.</div>@endforelse
 
  <section class="panel" style="margin-top:16px">
   <div class="panel-head"><h3>دفعات / سندات قبض مباشرة غير مخصصة على دفعات الجدول</h3><span class="uw-pill uw-warn">تُعرض منفصلة ولا تُضاف إلى مبلغ المسدد أعلاه</span></div>
-  <p class="tiny-label">تشمل سندات القبض المباشرة المرحّلة المرتبطة بالوحدة أو عقودها ولم تُطبّق عبر فاتورة دفعة؛ مجموعها المعروض للاطلاع فقط ({{ $st['company']->money($st['unallocated_total']) }}) لمنع الاحتساب المزدوج.</p>
+  <p class="tiny-label">تشمل سندات القبض المباشرة المرحّلة المرتبطة بالوحدة أو عقودها ولم تُطبّق عبر استحقاق دفعة؛ مجموعها المعروض للاطلاع فقط ({{ $st['company']->money($st['unallocated_total']) }}) لمنع الاحتساب المزدوج.</p>
   <div class="table-scroll"><table class="data-table uw-table"><thead><tr><th>رقم السند</th><th>المرجع الخارجي</th><th>تاريخ الدفع / السند</th><th>النوع</th><th>المبلغ</th><th>البيان</th></tr></thead><tbody>
   @forelse($st['unallocated'] as $v)
    <tr><td>@if(in_array(\App\Support\Workspace::role(),['company_admin','manager','accountant'],true))<a href="{{ route('vouchers.show',$v) }}">{{ $v->number }}</a>@else{{ $v->number }}@endif</td><td dir="ltr">{{ $v->external_ref ?: '—' }}</td><td dir="ltr">{{ $v->voucher_date?->format('Y-m-d') }}</td><td>{{ $v->kindLabel() }}</td><td>{{ number_format((float)$v->amount,2) }}</td><td>{{ $v->description }}</td></tr>
@@ -134,7 +134,7 @@
   <button class="btn btn-primary">عرض</button>
   <span class="soft-note">صافي المبالغ في الفترة (شامل قيود العكس السالبة): <b>{{ \App\Support\Workspace::company()->money($paymentsNet) }}</b></span>
  </form>
- <section class="panel"><div class="table-scroll"><table class="data-table uw-table"><thead><tr><th>تاريخ الدفع الفعلي</th><th>فترة التغطية (الفاتورة)</th><th>المبلغ</th><th>السند</th><th>المرجع الخارجي</th><th>الحالة / البيان</th><th class="no-print">مستند</th></tr></thead><tbody>
+ <section class="panel"><div class="table-scroll"><table class="data-table uw-table"><thead><tr><th>تاريخ الدفع الفعلي</th><th>فترة تغطية الإيجار</th><th>المبلغ</th><th>السند</th><th>المرجع الخارجي</th><th>الحالة / البيان</th><th class="no-print">مستند</th></tr></thead><tbody>
  @forelse($payments as $p)
   <tr>
    <td dir="ltr"><b>{{ $p->paid_on }}</b></td>
@@ -157,9 +157,9 @@
 @elseif($tab==='documents')
  <section class="panel"><h3>مستندات الوحدة الجاهزة</h3>
   <div class="doc-actions no-print"><a class="btn btn-primary" href="{{ route('documents.unit',$unit) }}">مستند الوحدة</a><a class="btn btn-outline" href="{{ route('documents.property',$unit->property_id) }}">مستند العقار</a></div>
-  <h4 style="margin-top:16px">الفواتير والمستندات المرتبطة</h4>
-  <div class="table-scroll"><table class="data-table uw-table"><thead><tr><th>رقم الفاتورة</th><th>تاريخ الإصدار</th><th>الاستحقاق</th><th>المبلغ</th><th>الحالة</th><th class="no-print">مستندات</th></tr></thead><tbody>
-  @forelse($invoices as $inv)<tr><td>{{ $inv->number }}</td><td dir="ltr">{{ $inv->issued_on }}</td><td dir="ltr">{{ $inv->due_on }}</td><td>{{ number_format((float)$inv->amount,2) }}</td><td>{{ $inv->status }}</td><td class="no-print">@if(in_array(\App\Support\Workspace::role(),['company_admin','manager','accountant'],true))<a class="table-action" href="{{ route('documents.invoice',$inv) }}">معاينة / PDF</a>@endif <a class="table-action" href="{{ route('invoices.show',$inv) }}">فاتورة</a></td></tr>@empty<tr><td colspan="6" class="empty-small">لا توجد فواتير مسجلة.</td></tr>@endforelse
+  <h4 style="margin-top:16px">المستحقات الإيجارية والمستندات المرتبطة</h4>
+  <div class="table-scroll"><table class="data-table uw-table"><thead><tr><th>رقم المستحق</th><th>تاريخ الإصدار</th><th>الاستحقاق</th><th>المبلغ</th><th>الحالة</th><th class="no-print">مستندات</th></tr></thead><tbody>
+  @forelse($invoices as $inv)<tr><td>{{ $inv->number }}</td><td dir="ltr">{{ $inv->issued_on }}</td><td dir="ltr">{{ $inv->due_on }}</td><td>{{ number_format((float)$inv->amount,2) }}</td><td>{{ $inv->status }}</td><td class="no-print">@if(in_array(\App\Support\Workspace::role(),['company_admin','manager','accountant'],true))<a class="table-action" href="{{ route('documents.invoice',$inv) }}">معاينة / PDF</a>@endif <a class="table-action" href="{{ route('invoices.show',$inv) }}">المستحق</a></td></tr>@empty<tr><td colspan="6" class="empty-small">لا توجد مستحقات إيجارية مسجلة.</td></tr>@endforelse
   </tbody></table></div>
   <h4 style="margin-top:16px">السندات المباشرة المرتبطة بالوحدة</h4>
   <div class="table-scroll"><table class="data-table uw-table"><thead><tr><th>الرقم</th><th>النوع</th><th>التاريخ</th><th>المبلغ</th><th>المرجع الخارجي</th><th class="no-print">مستند</th></tr></thead><tbody>
